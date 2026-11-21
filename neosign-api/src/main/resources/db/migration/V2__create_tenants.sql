@@ -1,0 +1,15 @@
+
+CREATE TABLE tenants (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    tenant_code VARCHAR(50) NOT NULL,
+    tenant_name VARCHAR(150) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+        ON UPDATE CURRENT_TIMESTAMP(6),
+
+    PRIMARY KEY (id),
+    CONSTRAINT uk_tenants_code UNIQUE (tenant_code),
+    CONSTRAINT chk_tenants_status
+        CHECK (status IN ('ACTIVE', 'SUSPENDED', 'INACTIVE'))
+);

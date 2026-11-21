@@ -1,0 +1,24 @@
+
+# Local credentials
+.env
+.env.*
+!.env.example
+
+# Angular
+**/node_modules/
+**/.angular/
+**/dist/
+
+# Java
+**/target/
+**/.classpath
+**/.project
+**/.settings/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
