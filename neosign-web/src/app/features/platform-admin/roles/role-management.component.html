@@ -1,0 +1,302 @@
+<section class="role-page">
+
+  <header class="page-heading">
+    <div>
+      <h1>Roles &amp; Permissions</h1>
+      <p>Manage tenant memberships and assigned roles.</p>
+    </div>
+
+    <button
+      class="primary"
+      [disabled]="loading() || saving() || tenantId() === null"
+      (click)="refresh()">
+      Refresh
+    </button>
+  </header>
+
+  @if (error()) {
+    <div class="notice error" role="alert">{{ error() }}</div>
+  }
+
+  @if (success()) {
+    <div class="notice success" role="status">{{ success() }}</div>
+  }
+
+  <section class="panel">
+    <label for="tenant">Select organization</label>
+
+    <select id="tenant"
+            [ngModel]="tenantId()"
+            (ngModelChange)="selectTenant($event)"
+            [disabled]="loading() || saving()">
+
+      <option [ngValue]="null">Choose a tenant</option>
+
+      @for (tenant of tenants(); track tenant.id) {
+        <option [ngValue]="tenant.id">
+          {{ tenant.tenantName }} - {{ tenant.status }}
+        </option>
+      }
+    </select>
+  </section>
+
+  @if (tenantId() !== null) {
+
+    <div class="stats-grid">
+
+      <article class="panel">
+        <span>Total Memberships</span>
+        <strong>{{ memberships().length }}</strong>
+      </article>
+
+      <article class="panel">
+        <span>Active Members</span>
+        <strong>{{ activeMembers() }}</strong>
+      </article>
+
+      <article class="panel">
+        <span>Available Roles</span>
+        <strong>{{ roles().length }}</strong>
+      </article>
+
+    </div>
+
+    <section class="panel">
+
+      <h2>Add Tenant Member</h2>
+
+      @if (selectedTenant()?.status !== 'ACTIVE') {
+        <p>This organization is not active.</p>
+      }
+
+      <form (ngSubmit)="addMember()">
+
+        <div class="form-grid">
+
+          <div>
+            <label for="userSearch">Find an active user</label>
+
+            <div class="search-row">
+              <input id="userSearch"
+                     name="userSearch"
+                     [(ngModel)]="userSearch"
+                     placeholder="Name or email">
+
+              <button type="button"
+                      [disabled]="searching() || saving()"
+                      (click)="searchUsers()">
+                Search
+              </button>
+            </div>
+
+            <small>Search returns up to 100 matching users.</small>
+          </div>
+
+          <div>
+            <label for="user">User account</label>
+
+            <select id="user" name="user"
+                    [(ngModel)]="selectedUserId"
+                    [disabled]="searching() || saving()">
+
+              <option [ngValue]="null">Choose a user</option>
+
+              @for (user of availableUsers(); track user.id) {
+                <option [ngValue]="user.id">
+                  {{ user.fullName }} ({{ user.email }})
+                </option>
+              }
+            </select>
+          </div>
+
+          <div>
+            <label for="role">Initial role</label>
+
+            <select id="role" name="role"
+                    [(ngModel)]="selectedRoleId">
+
+              <option [ngValue]="null">Choose a role</option>
+
+              @for (role of roles(); track role.id) {
+                <option [ngValue]="role.id">
+                  {{ role.roleName }}
+                </option>
+              }
+            </select>
+          </div>
+
+        </div>
+
+        <button class="primary"
+                type="submit"
+                [disabled]="saving() || loading() ||
+                  selectedUserId === null ||
+                  selectedRoleId === null ||
+                  selectedTenant()?.status !== 'ACTIVE'">
+          Add Member
+        </button>
+
+      </form>
+    </section>
+
+    <section class="panel">
+
+      <h2>Tenant Members</h2>
+
+      @if (loading()) {
+        <p>Loading memberships...</p>
+      } @else {
+
+        <div class="table-wrap">
+
+          <table>
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Status</th>
+                <th>Assigned Roles</th>
+                <th>Assign Role</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              @for (member of memberships(); track member.id) {
+
+                <tr>
+
+                  <td>
+                    <b>{{ member.fullName }}</b>
+                    <small>{{ member.email }}</small>
+                  </td>
+
+                  <td>
+                    <span class="status"
+                          [class.active]="member.status === 'ACTIVE'">
+                      {{ member.status }}
+                    </span>
+                  </td>
+
+                  <td>
+                    <div class="role-tags">
+
+                      @for (role of member.roles; track role.id) {
+
+                        <span class="role-tag">
+                          {{ role.roleName }}
+
+                          <button type="button"
+                                  [disabled]="saving()"
+                                  [attr.aria-label]="'Remove ' + role.roleName"
+                                  (click)="removeRole(member, role)">
+                            &times;
+                          </button>
+                        </span>
+
+                      } @empty {
+                        <small>No assigned roles</small>
+                      }
+
+                    </div>
+                  </td>
+
+                  <td>
+
+                    @if (member.status !== 'REMOVED') {
+
+                      <select [(ngModel)]="roleSelections[member.id]"
+                              [attr.aria-label]="'Role for ' + member.fullName">
+
+                        <option [ngValue]="null">Select role</option>
+
+                        @for (role of availableRoles(member); track role.id) {
+                          <option [ngValue]="role.id">
+                            {{ role.roleName }}
+                          </option>
+                        }
+
+                      </select>
+
+                      <button
+                        [disabled]="saving() || roleSelections[member.id] == null"
+                        (click)="assignRole(member)">
+                        Assign
+                      </button>
+
+                    }
+
+                  </td>
+
+                  <td class="actions">
+
+                    @if (member.status === 'ACTIVE') {
+                      <button [disabled]="saving()"
+                              (click)="changeStatus(member, 'SUSPENDED')">
+                        Suspend
+                      </button>
+                    }
+
+                    @if (member.status === 'SUSPENDED' ||
+                         member.status === 'INVITED') {
+
+                      <button [disabled]="saving()"
+                              (click)="changeStatus(member, 'ACTIVE')">
+                        Activate
+                      </button>
+
+                    }
+
+                    @if (member.status !== 'REMOVED') {
+
+                      <button class="danger"
+                              [disabled]="saving()"
+                              (click)="changeStatus(member, 'REMOVED')">
+                        Remove
+                      </button>
+
+                    }
+
+                  </td>
+
+                </tr>
+
+              } @empty {
+
+                <tr>
+                  <td colspan="5">No tenant memberships found.</td>
+                </tr>
+
+              }
+
+            </tbody>
+          </table>
+        </div>
+      }
+
+    </section>
+
+    <section class="panel">
+
+      <h2>Available Tenant Roles</h2>
+
+      <div class="roles-grid">
+
+        @for (role of roles(); track role.id) {
+
+          <article class="role-card">
+            <b>{{ role.roleName }}</b>
+            <small>{{ role.roleCode }}</small>
+          </article>
+
+        } @empty {
+          <p>No roles available.</p>
+        }
+
+      </div>
+
+    </section>
+
+  }
+
+</section>

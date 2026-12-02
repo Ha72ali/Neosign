@@ -56,6 +56,22 @@ export const routes: Routes = [
       },
 
       {
+        path: 'roles',
+
+        loadComponent: () =>
+          import('./features/platform-admin/roles/role-management.component')
+            .then(m => m.RoleManagementComponent)
+      },
+
+      {
+        path: 'users',
+
+        loadComponent: () =>
+          import('./features/platform-admin/users/user-list.component')
+            .then(m => m.UserListComponent)
+      },
+
+      {
         path: 'tenants',
 
         loadComponent: () =>

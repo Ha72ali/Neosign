@@ -60,7 +60,11 @@ public class TenantAuthorizationService {
             .findByTenant_IdAndUser_Id(tenantId, userId)
             .orElseThrow(this::accessDenied);
 
-        if (membership.getStatus() != MembershipStatus.ACTIVE) {
+        if (membership.getStatus() != MembershipStatus.ACTIVE
+                || membership.getTenant().getStatus()
+                    != com.neotecx.neosign.tenant.TenantStatus.ACTIVE
+                || membership.getUser().getStatus()
+                    != com.neotecx.neosign.user.UserStatus.ACTIVE) {
             denyAccess();
         }
 
@@ -135,3 +139,4 @@ public class TenantAuthorizationService {
         throw accessDenied();
     }
 }
+

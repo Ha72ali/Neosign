@@ -17,67 +17,52 @@
 
     <nav class="navigation" aria-label="Administration navigation">
 
-      <a routerLink="/platform-admin"
-         routerLinkActive="active"
-         [routerLinkActiveOptions]="{ exact: true }"
-         aria-label="Dashboard"
-         title="Dashboard">
+  <a routerLink="/platform-admin"
+     routerLinkActive="active"
+     [routerLinkActiveOptions]="{ exact: true }"
+     aria-label="Dashboard" title="Dashboard">
+    <span class="nav-icon">D</span>
+    @if (!sidebarCollapsed()) {
+      <span>Dashboard</span>
+    }
+  </a>
 
-        <span class="nav-icon">D</span>
+  <a routerLink="/platform-admin/tenants"
+     routerLinkActive="active"
+     aria-label="Tenants" title="Tenants">
+    <span class="nav-icon">T</span>
+    @if (!sidebarCollapsed()) {
+      <span>Tenants</span>
+    }
+  </a>
 
-        @if (!sidebarCollapsed()) {
-          <span>Dashboard</span>
-        }
+  <a routerLink="/platform-admin/users"
+     routerLinkActive="active"
+     aria-label="Users" title="Users">
+    <span class="nav-icon">U</span>
+    @if (!sidebarCollapsed()) {
+      <span>Users</span>
+    }
+  </a>
 
-      </a>
+  <a routerLink="/platform-admin/roles"
+     routerLinkActive="active"
+     aria-label="Roles and Permissions"
+     title="Roles and Permissions">
+    <span class="nav-icon">R</span>
+    @if (!sidebarCollapsed()) {
+      <span>Roles &amp; Permissions</span>
+    }
+  </a>
 
-      <button disabled title="Tenant management coming soon">
+  <button disabled title="Audit Logs coming soon">
+    <span class="nav-icon">A</span>
+    @if (!sidebarCollapsed()) {
+      <span>Audit Logs</span>
+    }
+  </button>
 
-        <span class="nav-icon">T</span>
-
-        @if (!sidebarCollapsed()) {
-          <span>Tenants</span>
-        }
-
-      </button>
-
-      <button disabled title="Coming soon">
-        <span class="nav-icon">U</span>
-        @if (!sidebarCollapsed()) {
-          <span>Users</span>
-        }
-      </button>
-
-      <button disabled title="Coming soon">
-        <span class="nav-icon">R</span>
-        @if (!sidebarCollapsed()) {
-          <span>Roles &amp; Permissions</span>
-        }
-      </button>
-
-      <button disabled title="Coming soon">
-        <span class="nav-icon">A</span>
-        @if (!sidebarCollapsed()) {
-          <span>Audit Logs</span>
-        }
-      </button>
-
-     
-<a routerLink="/platform-admin/tenants"
-   routerLinkActive="active"
-   aria-label="Tenants"
-   title="Tenants">
-
-  <span class="nav-icon">T</span>
-
-  @if (!sidebarCollapsed()) {
-    <span>Tenants</span>
-  }
-
-</a>
-
-
-    </nav>
+</nav>
 
     <div class="sidebar-footer">
       @if (!sidebarCollapsed()) {

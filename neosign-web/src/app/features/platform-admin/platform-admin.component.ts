@@ -1,3 +1,4 @@
+import { UserService } from '../../core/services/user.service';
 
 import {
   Component,
@@ -92,9 +93,14 @@ import { TenantResponse } from '../../core/models/tenant.model';
         <article class="stat-card">
 
           <span class="stat-label">Total Users</span>
-          <strong>—</strong>
-          <small>Coming soon</small>
-
+          <strong>
+            {{ usersLoading() ? '...' : (totalUsers() ?? '-') }}
+          </strong>
+          <small>
+            {{ usersLoading() ? 'Loading...' :
+               usersError() ? 'Data unavailable' :
+               'Registered users' }}
+          </small>
         </article>
 
         <article class="stat-card">
@@ -136,14 +142,12 @@ import { TenantResponse } from '../../core/models/tenant.model';
 
           <div class="module-card">
             <h3>User Management</h3>
-            <p>Manage platform and organization users.</p>
-            <span>Coming soon</span>
+            <p>Manage platform and organization users.</p> <a class="module-link" routerLink="/platform-admin/users">Manage Users &rarr;</a>
           </div>
 
           <div class="module-card">
             <h3>Roles & Permissions</h3>
-            <p>Manage role-based access control.</p>
-            <span>Coming soon</span>
+            <p>Manage role-based access control.</p> <a class="module-link" routerLink="/platform-admin/roles">Manage Roles &rarr;</a>
           </div>
 
           <div class="module-card">
@@ -321,6 +325,11 @@ export class PlatformAdminComponent implements OnInit {
 
   private readonly authService = inject(AuthService);
   private readonly tenantService = inject(TenantService);
+  private readonly userService = inject(UserService);
+
+  readonly totalUsers = signal<number | null>(null);
+  readonly usersLoading = signal(false);
+  readonly usersError = signal(false);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly currentUser = this.authService.currentUser;
@@ -350,6 +359,7 @@ export class PlatformAdminComponent implements OnInit {
       return;
     }
 
+    this.loadUserStatistics();
     this.loading.set(true);
     this.loaded.set(false);
     this.error.set('');
@@ -406,4 +416,28 @@ export class PlatformAdminComponent implements OnInit {
 
   }
 
+
+  private loadUserStatistics(): void {
+
+    if (this.usersLoading()) return;
+
+    this.usersLoading.set(true);
+    this.usersError.set(false);
+    this.totalUsers.set(null);
+
+    this.userService.listUsers('', '', 0, 1)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.usersLoading.set(false))
+      )
+      .subscribe({
+        next: result => {
+          this.totalUsers.set(result.totalElements);
+        },
+        error: () => {
+          this.totalUsers.set(null);
+          this.usersError.set(true);
+        }
+      });
+  }
 }
