@@ -29,7 +29,7 @@
       }
 
       @if (selected()?.permissions?.includes('DOCUMENT_READ')) {
-        <button disabled>Documents - Upcoming</button>
+        <button [class.active]="page() === 'documents'" [disabled]="loading() || saving()" (click)="openDocuments()">Documents</button>
       }
 
       @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
@@ -173,7 +173,7 @@
                 <article class="module">
                   <h3>Document Library</h3>
                   <p>Upload and organize documents.</p>
-                  <small>Next development phase</small>
+                  <button (click)="openDocuments()">Open Documents</button>
                 </article>
               }
 
@@ -189,7 +189,9 @@
 
           </section>
 
-        } @else if (canReadDepartments()) {
+        } @else if (page() === 'documents' && workspace.permissions.includes('DOCUMENT_READ')) {
+          <app-documents [workspace]="workspace" />
+        } @else if (page() === 'departments' && canReadDepartments()) {
 
           <div class="heading">
 

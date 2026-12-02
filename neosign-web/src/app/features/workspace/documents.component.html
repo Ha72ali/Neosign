@@ -1,0 +1,15 @@
+<h1>Document Library</h1>
+<p>Upload, organize and version your organization's PDFs.</p>
+@if(error()){<div class="notice error" role="alert">{{error()}}</div>}
+@if(can('DOCUMENT_CREATE')){
+<section class="panel"><h2>Upload PDF</h2><form (ngSubmit)="upload()"><div class="form-grid">
+<label>Title<input name="title" [(ngModel)]="title" maxlength="200" required></label>
+<label>Description<input name="description" [(ngModel)]="description" maxlength="500"></label>
+<label>Department<select name="department" [(ngModel)]="departmentId"><option [ngValue]="null">None</option>@for(d of departments();track d.id){<option [ngValue]="d.id">{{d.departmentName}}</option>}</select></label>
+<label>PDF (max 20 MiB)<input type="file" accept=".pdf,application/pdf" (change)="pick($event)" [disabled]="busy()"></label>
+</div><button class="primary" [disabled]="busy() || !file || !title.trim()">Upload PDF</button></form></section>}
+<section class="panel"><form class="toolbar" (ngSubmit)="filter()"><input name="search" [(ngModel)]="search" placeholder="Search title" aria-label="Search title"><select name="status" [(ngModel)]="status" aria-label="Document status"><option value="ACTIVE">Active</option><option value="ARCHIVED">Archived</option><option value="ALL">All</option></select><button [disabled]="busy()">Search</button></form></section>
+<section class="panel table-wrap"><table><thead><tr><th>Document</th><th>Version</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+@for(d of rows();track d.id){<tr><td><b>{{d.title}}</b><small>{{d.filename}}</small><small>{{d.description}}</small></td><td>V{{d.current_version}}</td><td>{{d.status}}</td><td><div class="toolbar"><button [disabled]="busy()" (click)="download(d.id,d.current_version,d.filename)">Download</button><button [disabled]="busy()" (click)="download(d.id,d.current_version,d.filename,true)">Preview</button><button [disabled]="busy()" (click)="versions(d)">Versions</button>@if(can('DOCUMENT_MANAGE')){<button [disabled]="busy()" (click)="change(d)">{{d.status==='ACTIVE'?'Archive':'Restore'}}</button>}</div></td></tr>} @empty {<tr><td colspan="4">{{busy()?'Loading...':'No documents found'}}</td></tr>}
+</tbody></table><div class="toolbar"><button [disabled]="busy() || page===0" (click)="page=page-1;load()">Previous</button><span>Page {{page+1}}</span><button [disabled]="busy() || rows().length<20" (click)="page=page+1;load()">Next</button></div></section>
+@if(historyId()!==null){<section class="panel"><h2>Version history</h2>@for(v of history();track v.version_number){<p>V{{v.version_number}} — {{v.filename}} ({{v.size_bytes}} bytes) <button [disabled]="busy()" (click)="download(historyId()!,v.version_number,v.filename)">Download</button><small>SHA-256: {{v.sha256}}</small></p>} @if(can('DOCUMENT_MANAGE')){<label>New PDF version<input type="file" accept=".pdf" (change)="pick($event,true)"></label><button [disabled]="busy() || !versionFile" (click)="addVersion(historyId()!)">Upload new version</button>}</section>}

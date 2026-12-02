@@ -1,3 +1,4 @@
+import { DocumentsComponent } from './documents.component';
 import {
   Component,
   OnInit,
@@ -26,7 +27,7 @@ import {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DocumentsComponent],
   templateUrl: './workspace.component.html',
   styleUrl: './workspace.component.scss'
 })
@@ -47,7 +48,7 @@ export class WorkspaceComponent implements OnInit {
   readonly error = signal('');
   readonly success = signal('');
 
-  readonly page = signal<'dashboard' | 'departments'>('dashboard');
+  readonly page = signal<'dashboard' | 'departments' | 'documents'>('dashboard');
 
   readonly canReadDepartments = computed(() =>
     this.selected()?.permissions.includes('USER_READ') ?? false
@@ -243,6 +244,14 @@ export class WorkspaceComponent implements OnInit {
       },
       error: err => this.error.set(this.message(err))
     });
+  }
+
+  openDocuments(): void {
+    if (this.loading() || this.saving() || !this.selected()?.permissions.includes('DOCUMENT_READ')) return;
+    this.page.set('documents');
+    this.error.set('');
+    this.success.set('');
+    this.formVisible.set(false);
   }
 
   openDashboard(): void {
