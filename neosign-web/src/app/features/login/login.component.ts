@@ -1,4 +1,4 @@
-﻿
+
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -50,7 +50,7 @@ export class LoginComponent {
         this.password = '';
         const destination = this.authService.isPlatformAdmin()
           ? '/platform-admin'
-          : '/access-denied';
+          : '/workspace';
 
         void this.router.navigate([destination], {
           replaceUrl: true
@@ -96,4 +96,3 @@ export class LoginComponent {
     this.showPassword.update(value => !value);
   }
 }
-

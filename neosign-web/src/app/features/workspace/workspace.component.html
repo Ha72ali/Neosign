@@ -1,0 +1,344 @@
+<div class="workspace-shell">
+
+  <aside class="sidebar">
+
+    <div class="brand">
+      <div class="logo">N</div>
+      <div>
+        <strong>NeoSign</strong>
+        <small>Tenant Workspace</small>
+      </div>
+    </div>
+
+    <nav aria-label="Workspace navigation">
+
+      <button
+        [class.active]="page() === 'dashboard'"
+        [disabled]="loading() || saving()"
+        (click)="openDashboard()">
+        Dashboard
+      </button>
+
+      @if (canReadDepartments()) {
+        <button
+          [class.active]="page() === 'departments'"
+          [disabled]="loading() || saving()"
+          (click)="openDepartments()">
+          Departments
+        </button>
+      }
+
+      @if (selected()?.permissions?.includes('DOCUMENT_READ')) {
+        <button disabled>Documents - Upcoming</button>
+      }
+
+      @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
+        <button disabled>Signing Requests - Upcoming</button>
+      }
+
+      @if (auth.isPlatformAdmin()) {
+        <button (click)="openPlatformAdmin()">
+          Platform Administration
+        </button>
+      }
+
+    </nav>
+  </aside>
+
+  <div class="main">
+
+    <header class="topbar">
+
+      <strong>{{ selected()?.tenantName || 'Tenant Workspace' }}</strong>
+
+      <div class="account">
+        <div>
+          <b>{{ auth.currentUser()?.fullName }}</b>
+          <small>{{ auth.currentUser()?.email }}</small>
+        </div>
+
+        <button (click)="logout()">Logout</button>
+      </div>
+
+    </header>
+
+    <main class="content">
+
+      <section class="panel">
+
+        <label for="workspace">Organization</label>
+
+        <div class="toolbar">
+
+          <select
+            id="workspace"
+            [ngModel]="selected()?.tenantId ?? null"
+            (ngModelChange)="selectWorkspace($event)"
+            [disabled]="loading() || saving()">
+
+            <option [ngValue]="null">Select organization</option>
+
+            @for (workspace of workspaces(); track workspace.tenantId) {
+              <option [ngValue]="workspace.tenantId">
+                {{ workspace.tenantName }}
+              </option>
+            }
+
+          </select>
+
+          <button
+            [disabled]="loading() || saving()"
+            (click)="loadWorkspaces()">
+            Refresh Access
+          </button>
+
+        </div>
+
+      </section>
+
+      @if (error()) {
+        <div class="notice error" role="alert">{{ error() }}</div>
+      }
+
+      @if (success()) {
+        <div class="notice success" role="status">{{ success() }}</div>
+      }
+
+      @if (loading()) {
+        <p role="status">Loading workspace...</p>
+      }
+
+      @if (!loading() && !error() && workspaces().length === 0) {
+
+        <section class="panel">
+          <h2>No active organizations</h2>
+          <p>
+            Your account does not have an active tenant membership.
+            Contact your administrator.
+          </p>
+        </section>
+
+      }
+
+      @if (selected(); as workspace) {
+
+        @if (page() === 'dashboard') {
+
+          <h1>Workspace Overview</h1>
+
+          <p>
+            Welcome, {{ auth.currentUser()?.fullName }}.
+            Manage your work at {{ workspace.tenantName }}.
+          </p>
+
+          <div class="cards">
+
+            <article class="panel">
+              <small>Organization</small>
+              <h2>{{ workspace.tenantName }}</h2>
+              <p>{{ workspace.tenantCode }}</p>
+            </article>
+
+            <article class="panel">
+              <small>Membership</small>
+              <h2>Active</h2>
+              <p>Authorized organization access</p>
+            </article>
+
+            <article class="panel">
+              <small>Assigned permissions</small>
+              <h2>{{ workspace.permissions.length }}</h2>
+              <p>Role-based access control</p>
+            </article>
+
+          </div>
+
+          <section class="panel">
+
+            <h2>Workspace Modules</h2>
+
+            <div class="cards">
+
+              @if (canReadDepartments()) {
+                <article class="module">
+                  <h3>Departments</h3>
+                  <p>Manage organizational departments.</p>
+                  <button (click)="openDepartments()">
+                    Open Departments
+                  </button>
+                </article>
+              }
+
+              @if (workspace.permissions.includes('DOCUMENT_READ')) {
+                <article class="module">
+                  <h3>Document Library</h3>
+                  <p>Upload and organize documents.</p>
+                  <small>Next development phase</small>
+                </article>
+              }
+
+              @if (workspace.permissions.includes('SIGNING_REQUEST_READ')) {
+                <article class="module">
+                  <h3>Signing Requests</h3>
+                  <p>Track document signing workflows.</p>
+                  <small>Upcoming</small>
+                </article>
+              }
+
+            </div>
+
+          </section>
+
+        } @else if (canReadDepartments()) {
+
+          <div class="heading">
+
+            <div>
+              <h1>Departments</h1>
+              <p>Manage your organization structure.</p>
+            </div>
+
+            @if (canManageDepartments()) {
+              <button
+                class="primary"
+                [disabled]="saving() || loading()"
+                (click)="openCreate()">
+                + Create Department
+              </button>
+            }
+
+          </div>
+
+          @if (formVisible()) {
+
+            <section class="panel">
+
+              <h2>
+                {{ editingId() === null
+                    ? 'Create Department'
+                    : 'Edit Department' }}
+              </h2>
+
+              <form (ngSubmit)="saveDepartment()">
+
+                <div class="form-grid">
+
+                  <div>
+                    <label for="code">Department code</label>
+                    <input id="code" name="code"
+                           [(ngModel)]="form.departmentCode"
+                           maxlength="50" required>
+                  </div>
+
+                  <div>
+                    <label for="name">Department name</label>
+                    <input id="name" name="name"
+                           [(ngModel)]="form.departmentName"
+                           maxlength="150" required>
+                  </div>
+
+                  <div>
+                    <label for="status">Status</label>
+                    <select id="status" name="status"
+                            [(ngModel)]="form.status">
+                      <option value="ACTIVE">Active</option>
+                      <option value="INACTIVE">Inactive</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="description">Description</label>
+                    <textarea id="description"
+                              name="description"
+                              maxlength="500"
+                              [(ngModel)]="form.description">
+                    </textarea>
+                  </div>
+
+                </div>
+
+                <div class="toolbar">
+                  <button class="primary" type="submit"
+                          [disabled]="saving()">
+                    {{ saving() ? 'Saving...' : 'Save Department' }}
+                  </button>
+
+                  <button type="button"
+                          [disabled]="saving()"
+                          (click)="formVisible.set(false)">
+                    Cancel
+                  </button>
+                </div>
+
+              </form>
+
+            </section>
+
+          }
+
+          <section class="panel table-wrap">
+
+            <table>
+
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Department</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  @if (canManageDepartments()) {
+                    <th>Actions</th>
+                  }
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (department of departments(); track department.id) {
+
+                  <tr>
+                    <td>{{ department.departmentCode }}</td>
+                    <td><b>{{ department.departmentName }}</b></td>
+                    <td>{{ department.description || '-' }}</td>
+                    <td>
+                      <span class="status"
+                            [class.active-status]="department.status === 'ACTIVE'">
+                        {{ department.status }}
+                      </span>
+                    </td>
+
+                    @if (canManageDepartments()) {
+                      <td>
+                        <button
+                          [disabled]="saving()"
+                          (click)="openEdit(department)">
+                          Edit
+                        </button>
+                      </td>
+                    }
+
+                  </tr>
+
+                } @empty {
+                  <tr>
+                    <td [attr.colspan]="canManageDepartments() ? 5 : 4">
+                      {{ loading() ? 'Loading...' : 'No departments found.' }}
+                    </td>
+                  </tr>
+                }
+
+              </tbody>
+
+            </table>
+
+          </section>
+
+        }
+
+      }
+
+    </main>
+
+  </div>
+
+</div>

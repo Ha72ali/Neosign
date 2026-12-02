@@ -34,6 +34,16 @@ export const routes: Routes = [
   },
 
   {
+    path: 'workspace',
+
+    canActivate: [authGuard],
+
+    loadComponent: () =>
+      import('./features/workspace/workspace.component')
+        .then(m => m.WorkspaceComponent)
+  },
+
+  {
     path: 'platform-admin',
 
     canActivate: [authGuard, platformAdminGuard],
