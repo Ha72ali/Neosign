@@ -33,7 +33,7 @@
       }
 
       @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
-        <button disabled>Signing Requests - Upcoming</button>
+        <button [class.active]="page() === 'signing'" [disabled]="loading() || saving()" (click)="page.set('signing')">Signing Requests</button>
       }
 
       @if (auth.isPlatformAdmin()) {
@@ -189,7 +189,7 @@
 
           </section>
 
-        } @else if (page() === 'documents' && workspace.permissions.includes('DOCUMENT_READ')) {
+        } @else if (page() === 'signing' && workspace.permissions.includes('SIGNING_REQUEST_READ')) { <app-signing [workspace]="workspace" /> } @else if (page() === 'documents' && workspace.permissions.includes('DOCUMENT_READ')) {
           <app-documents [workspace]="workspace" />
         } @else if (page() === 'departments' && canReadDepartments()) {
 

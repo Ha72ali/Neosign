@@ -1,3 +1,4 @@
+import { SigningComponent } from './signing.component';
 import { DocumentsComponent } from './documents.component';
 import {
   Component,
@@ -27,7 +28,7 @@ import {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, DocumentsComponent],
+  imports: [CommonModule, FormsModule, DocumentsComponent, SigningComponent],
   templateUrl: './workspace.component.html',
   styleUrl: './workspace.component.scss'
 })
@@ -48,7 +49,7 @@ export class WorkspaceComponent implements OnInit {
   readonly error = signal('');
   readonly success = signal('');
 
-  readonly page = signal<'dashboard' | 'departments' | 'documents'>('dashboard');
+  readonly page = signal<'dashboard' | 'departments' | 'documents' | 'signing'>('dashboard');
 
   readonly canReadDepartments = computed(() =>
     this.selected()?.permissions.includes('USER_READ') ?? false
