@@ -1,4 +1,3 @@
-
 package com.neotecx.neosign.platform;
 
 import com.neotecx.neosign.security.CurrentUserService;
@@ -25,7 +24,7 @@ public class PlatformAuthorizationService {
     }
 
     @Transactional(readOnly = true)
-    public void requirePlatformAdmin() {
+    public boolean isPlatformAdmin() {
 
         Long userId = currentUserService.requireCurrentUserId();
 
@@ -34,7 +33,13 @@ public class PlatformAuthorizationService {
                 PLATFORM_ADMIN
         );
 
-        if (hasRole == null || hasRole != 1) {
+        return Integer.valueOf(1).equals(hasRole);
+    }
+
+    @Transactional(readOnly = true)
+    public void requirePlatformAdmin() {
+
+        if (!isPlatformAdmin()) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
                     "Platform administrator access required"

@@ -1,0 +1,86 @@
+<main class="access-denied-page">
+
+  <section class="access-card" aria-labelledby="access-title">
+
+    <div class="brand">
+      Neo<span>Sign</span>
+    </div>
+
+    <div class="security-icon" aria-hidden="true">
+
+      <svg
+        width="48"
+        height="48"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+
+        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
+        <path d="M12 8v4"/>
+        <path d="M12 16h.01"/>
+
+      </svg>
+
+    </div>
+
+    <div class="error-code">
+      403 - ACCESS RESTRICTED
+    </div>
+
+    <h1 id="access-title">Access Denied</h1>
+
+    <p class="description">
+      Your account does not have the required permissions
+      to access the NeoSign Platform Administration portal.
+    </p>
+
+    @if (currentUser(); as user) {
+
+      <div class="account-details">
+
+        <div class="account-label">
+          SIGNED IN AS
+        </div>
+
+        <div class="account-name">
+          {{ user.fullName }}
+        </div>
+
+        <div class="account-email">
+          {{ user.email }}
+        </div>
+
+      </div>
+
+    }
+
+    <div class="notice">
+
+      <strong>Need access?</strong>
+
+      <p>
+        Contact your administrator if you believe you
+        should have access to this portal.
+      </p>
+
+    </div>
+
+    <button
+      type="button"
+      class="logout-button"
+      (click)="logout()">
+
+      Sign out and return to login
+
+    </button>
+
+    <footer class="security-footer">
+      NeoSign &bull; Secure Document Management
+    </footer>
+
+  </section>
+
+</main>

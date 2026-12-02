@@ -1,0 +1,164 @@
+
+<div class="modal-backdrop">
+
+  <section
+    class="modal-card"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="create-tenant-title">
+
+    <header class="modal-header">
+
+      <div>
+        <h2 id="create-tenant-title">
+          Create New Tenant
+        </h2>
+
+        <p>Register a new organization in NeoSign.</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        aria-label="Close create tenant form"
+        [disabled]="submitting()"
+        (click)="cancel()">
+        &times;
+      </button>
+
+    </header>
+
+    <form
+      [formGroup]="form"
+      (ngSubmit)="submit()">
+
+      <div class="modal-body">
+
+        @if (error()) {
+          <div class="error-message" role="alert">
+            {{ error() }}
+          </div>
+        }
+
+        <div class="form-group">
+
+          <label for="tenantCode">
+            Tenant Code <span class="required">*</span>
+          </label>
+
+          <input
+            id="tenantCode"
+            type="text"
+            formControlName="tenantCode"
+            placeholder="e.g. DEMO_ORG"
+            maxlength="50"
+            autocomplete="off"
+            [readOnly]="submitting()"
+            [class.invalid]="
+              form.controls.tenantCode.touched &&
+              form.controls.tenantCode.invalid
+            "
+          />
+
+          <small class="field-hint">
+            Uppercase letters, numbers and underscores only.
+          </small>
+
+          @if (form.controls.tenantCode.touched) {
+
+            @if (form.controls.tenantCode.hasError('required')) {
+              <small class="field-error">
+                Tenant code is required.
+              </small>
+            } @else if (form.controls.tenantCode.hasError('pattern')) {
+              <small class="field-error">
+                Enter a valid uppercase tenant code.
+              </small>
+            } @else if (form.controls.tenantCode.hasError('maxlength')) {
+              <small class="field-error">
+                Maximum 50 characters allowed.
+              </small>
+            }
+
+          }
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="tenantName">
+            Tenant Name <span class="required">*</span>
+          </label>
+
+          <input
+            id="tenantName"
+            type="text"
+            formControlName="tenantName"
+            placeholder="e.g. Demo Organization"
+            maxlength="150"
+            autocomplete="off"
+            [readOnly]="submitting()"
+            [class.invalid]="
+              form.controls.tenantName.touched &&
+              form.controls.tenantName.invalid
+            "
+          />
+
+          <small class="field-hint">
+            Enter the organization name.
+          </small>
+
+          @if (form.controls.tenantName.touched) {
+
+            @if (
+              form.controls.tenantName.hasError('required') ||
+              form.controls.tenantName.hasError('pattern')
+            ) {
+              <small class="field-error">
+                Tenant name is required.
+              </small>
+            } @else if (form.controls.tenantName.hasError('maxlength')) {
+              <small class="field-error">
+                Maximum 150 characters allowed.
+              </small>
+            }
+
+          }
+
+        </div>
+
+        <div class="information-box">
+          Default roles and permissions will be provisioned
+          automatically for this organization.
+        </div>
+
+      </div>
+
+      <footer class="modal-footer">
+
+        <button
+          type="button"
+          class="cancel-button"
+          [disabled]="submitting()"
+          (click)="cancel()">
+
+          Cancel
+
+        </button>
+
+        <button
+          type="submit"
+          class="submit-button"
+          [disabled]="submitting()">
+
+          {{ submitting() ? 'Creating...' : 'Create Tenant' }}
+
+        </button>
+
+      </footer>
+
+    </form>
+
+  </section>
+
+</div>

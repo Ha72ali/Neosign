@@ -1,0 +1,99 @@
+
+<main class="login-page">
+
+  <section class="brand-panel">
+
+    <div class="brand">NeoSign</div>
+
+    <div class="brand-content">
+      <span class="eyebrow">NEOTECX TECHNOLOGIES</span>
+
+      <h1>Secure documents.<br>Seamless signatures.</h1>
+
+      <p>
+        A centralized platform for digital signing,
+        document workflows and organization management.
+      </p>
+    </div>
+
+    <div class="brand-footer">
+      NeoSign | Document Signing Platform
+    </div>
+
+  </section>
+
+  <section class="form-panel">
+
+    <div class="login-card">
+
+      <div class="logo">N</div>
+
+      <h2>Welcome back</h2>
+      <p class="subtitle">Sign in to your NeoSign account</p>
+
+      <form #loginForm="ngForm" (ngSubmit)="login()">
+
+        <label for="email">Email address</label>
+
+        <input
+          id="email"
+          type="email"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="Enter your email"
+          autocomplete="username"
+          maxlength="254"
+          required
+          email
+        />
+
+        <label for="password">Password</label>
+
+        <div class="password-field">
+
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            name="password"
+            [(ngModel)]="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          />
+
+          <button
+            type="button"
+            class="password-toggle"
+            (click)="togglePassword()"
+            [attr.aria-pressed]="showPassword()"
+          >
+            {{ showPassword() ? 'Hide' : 'Show' }}
+          </button>
+
+        </div>
+
+        @if (error()) {
+          <div class="error-message" role="alert">
+            {{ error() }}
+          </div>
+        }
+
+        <button
+          class="sign-in-button"
+          type="submit"
+          [disabled]="loading() || loginForm.invalid"
+        >
+          {{ loading() ? 'Signing in...' : 'Sign In' }}
+        </button>
+
+      </form>
+
+      <p class="security-note">
+        Secure access to the NeoSign platform
+      </p>
+
+    </div>
+
+  </section>
+
+</main>

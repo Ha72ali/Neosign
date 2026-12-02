@@ -73,6 +73,11 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/actuator/health"
                 ).permitAll()
+                // Public application information endpoint
+                 .requestMatchers(
+                HttpMethod.GET,
+                 "/api/v1/app-info"
+                ).permitAll()
 
                 // Public login endpoint
                 .requestMatchers(

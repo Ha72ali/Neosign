@@ -40,7 +40,6 @@ public class TenantService {
 
         String name = request.tenantName().trim();
 
-        // Prevent duplicate tenant codes
         if (tenantRepository.existsByTenantCode(code)) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -48,16 +47,11 @@ public class TenantService {
             );
         }
 
-        // Step 1: Create tenant
         Tenant tenant = new Tenant(code, name);
-
         Tenant saved = tenantRepository.saveAndFlush(tenant);
 
-        // Step 2: Automatically create default RBAC roles
-        // and assign their permissions
         rbacProvisioningService.provisionDefaultRoles(saved);
 
-        // Step 3: Reload database-generated timestamps
         entityManager.refresh(saved);
 
         return TenantResponse.from(saved);
@@ -86,11 +80,34 @@ public class TenantService {
         return TenantResponse.from(tenant);
     }
 
-    // Update tenant details
+    // Update tenant lifecycle status only
     @Transactional
-    public TenantResponse update(
-            Long id,
-            UpdateTenantRequest request) {
+    public TenantResponse updateStatus(Long id, TenantStatus status) {
+
+        if (status == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Tenant status is required"
+            );
+        }
+
+        Tenant tenant = tenantRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Tenant not found"
+                ));
+
+        tenant.updateStatus(status);
+
+        tenantRepository.flush();
+        entityManager.refresh(tenant);
+
+        return TenantResponse.from(tenant);
+    }
+
+    // Update tenant name only
+    @Transactional
+    public TenantResponse update(Long id, UpdateTenantRequest request) {
 
         Tenant tenant = tenantRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
@@ -99,12 +116,8 @@ public class TenantService {
                 ));
 
         tenant.updateName(request.tenantName().trim());
-        tenant.updateStatus(request.status());
 
-        // Write changes to MySQL
         tenantRepository.flush();
-
-        // Reload updated_at and other database-generated fields
         entityManager.refresh(tenant);
 
         return TenantResponse.from(tenant);

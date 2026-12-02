@@ -1,0 +1,32 @@
+<div class="page-heading">
+
+  <div>
+    <h1>Tenant Management</h1>
+    <p>View and manage registered organizations.</p>
+  </div>
+
+  <button
+    type="button"
+    class="create-button"
+    [disabled]="loading()"
+    (click)="openCreateModal()">
+
+    + Create Tenant
+
+  </button>
+
+</div>
+
+@if (successMessage()) {
+  <div class="success-message" role="status">
+    {{ successMessage() }}
+  </div>
+}
+@if (showCreateModal()) {
+
+  <app-create-tenant
+    (created)="onTenantCreated($event)"
+    (cancelled)="closeCreateModal()">
+  </app-create-tenant>
+
+}
