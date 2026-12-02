@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import { UserService } from '../../core/services/user.service';
 
 import {
@@ -106,8 +107,8 @@ import { TenantResponse } from '../../core/models/tenant.model';
         <article class="stat-card">
 
           <span class="stat-label">Documents</span>
-          <strong>—</strong>
-          <small>Coming soon</small>
+          <strong>{{documentCount() ?? '-'}}</strong>
+          <small>All document records</small>
 
         </article>
 
@@ -327,6 +328,8 @@ export class PlatformAdminComponent implements OnInit {
   private readonly tenantService = inject(TenantService);
   private readonly userService = inject(UserService);
 
+  private readonly http = inject(HttpClient);
+  readonly documentCount = signal<number|null>(null);
   readonly totalUsers = signal<number | null>(null);
   readonly usersLoading = signal(false);
   readonly usersError = signal(false);
@@ -359,6 +362,8 @@ export class PlatformAdminComponent implements OnInit {
       return;
     }
 
+    this.documentCount.set(null);
+    this.http.get<{count:number}>('/api/v1/platform/document-count').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:r=>this.documentCount.set(r.count),error:()=>this.documentCount.set(null)});
     this.loadUserStatistics();
     this.loading.set(true);
     this.loaded.set(false);

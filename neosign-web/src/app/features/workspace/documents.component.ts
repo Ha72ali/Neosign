@@ -1,3 +1,4 @@
+import { PreparationComponent } from './preparation.component';
 import { Component, Input, OnInit, inject, DestroyRef, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -7,10 +8,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TenantWorkspace, Department } from '../../core/models/workspace.model';
 interface Version { version_number:number; filename:string; size_bytes:number; sha256:string; }
 interface Doc { id:number; title:string; description:string; status:string; current_version:number; filename:string; department_id:number|null; owner_id:number; }
-@Component({selector:'app-documents',standalone:true,imports:[CommonModule,FormsModule],templateUrl:'./documents.component.html',styleUrl:'./workspace.component.scss'})
+@Component({selector:'app-documents',standalone:true,imports:[CommonModule,FormsModule,PreparationComponent],templateUrl:'./documents.component.html',styleUrl:'./workspace.component.scss'})
 export class DocumentsComponent implements OnInit {
  @Input({required:true}) workspace!:TenantWorkspace;
  private http=inject(HttpClient); private destroy=inject(DestroyRef);
+ editor=signal<{id:number;version:number;title:string}|null>(null);
+ prepare(d:Doc){this.editor.set({id:d.id,version:d.current_version,title:d.title});}
  rows=signal<Doc[]>([]); departments=signal<Department[]>([]); history=signal<Version[]>([]); historyId=signal<number|null>(null);
  busy=signal(false); error=signal(''); search=''; status='ACTIVE'; page=0; title=''; description=''; departmentId:number|null=null; file:File|null=null; versionFile:File|null=null;
  get base(){return `/api/v1/workspaces/${this.workspace.tenantId}/documents`;}
