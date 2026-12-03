@@ -85,6 +85,7 @@ public class SecurityConfig {
                     "/api/v1/auth/login"
                 ).permitAll()
 
+                .requestMatchers(HttpMethod.POST,"/api/v1/guest-sign/review","/api/v1/guest-sign/pdf","/api/v1/guest-sign/act").permitAll()
                 // All other endpoints require authentication
                 .anyRequest().authenticated()
             )

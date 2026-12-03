@@ -92,6 +92,7 @@ export const routes: Routes = [
     ]
   },
 
+  {path:'guest-sign',loadComponent:()=>import('./features/workspace/guest-sign.component').then(m=>m.GuestSignComponent)},
   {
     path: '**',
     redirectTo: 'login'

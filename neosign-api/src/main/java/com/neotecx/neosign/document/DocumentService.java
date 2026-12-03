@@ -94,7 +94,10 @@ public class DocumentService {
     public record Download(String filename,byte[] bytes){}
     @Transactional(readOnly=true)
     public Download download(Long tenant,Long id,int version){
-        authorize(tenant,"DOCUMENT_READ"); document(tenant,id,false);
+        authorize(tenant,"DOCUMENT_READ"); return downloadVerified(tenant,id,version);
+    }
+    Download downloadVerified(Long tenant,Long id,int version){
+        document(tenant,id,false);
         var rows=db.queryForList("SELECT filename,storage_key,sha256 FROM document_versions WHERE tenant_id=? AND document_id=? AND version_number=?",tenant,id,version);
         if(rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Version not found");
         var v=rows.get(0);
