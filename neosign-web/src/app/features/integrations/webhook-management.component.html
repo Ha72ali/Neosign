@@ -1,0 +1,100 @@
+<section class="integration-panel">
+  <h2>Webhook subscriptions</h2>
+  <p class="muted">Signed HTTPS notifications for signing events. Targets must be public HTTPS endpoints on port 443 or 8443.</p>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+
+  @if (revealedSecret(); as secret) {
+    <div class="secret-box">
+      <strong>Signing secret (shown once)</strong>
+      <code>{{ secret }}</code>
+      <p class="muted">Store this in your receiver now. It cannot be retrieved later; rotate the secret if it is lost.</p>
+      <button type="button" (click)="dismissSecret()">I have stored the secret</button>
+    </div>
+  }
+
+  @if (canManage()) {
+    <form class="form-grid" (ngSubmit)="create()">
+      <h3>New subscription</h3>
+      <label>Name
+        <input name="name" [(ngModel)]="name" maxlength="120" required />
+      </label>
+      <label>Target URL (HTTPS)
+        <input name="targetUrl" [(ngModel)]="targetUrl" maxlength="2048" required placeholder="https://hooks.example.com/neosign" />
+      </label>
+      <fieldset>
+        <legend>Events</legend>
+        @for (option of eventOptions; track option.code) {
+          <label class="check">
+            <input type="checkbox" [name]="'event-' + option.code" [(ngModel)]="selectedEvents[option.code]" />
+            {{ option.label }} <code>{{ option.code }}</code>
+          </label>
+        }
+      </fieldset>
+      <button type="submit" [disabled]="busy()">Create subscription</button>
+    </form>
+  }
+
+  <h3>Subscriptions</h3>
+  @if (loading()) {
+    <p>Loading…</p>
+  }
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Target</th><th>Events</th><th>Status</th><th>Secret</th><th></th></tr>
+    </thead>
+    <tbody>
+      @for (sub of subscriptions(); track sub.id) {
+        <tr [class.selected]="selected()?.id === sub.id">
+          <td>{{ sub.name }}</td>
+          <td><code>{{ sub.targetUrl }}</code></td>
+          <td>{{ sub.eventTypes.join(', ') }}</td>
+          <td>{{ sub.active ? 'Active' : 'Inactive' }}</td>
+          <td>…{{ sub.secretHint }} (v{{ sub.secretVersion }})</td>
+          <td class="actions">
+            <button type="button" (click)="select(sub)">Deliveries</button>
+            @if (canManage()) {
+              <button type="button" [disabled]="busy()" (click)="toggleActive(sub)">{{ sub.active ? 'Deactivate' : 'Activate' }}</button>
+              <button type="button" [disabled]="busy()" (click)="rotate(sub)">Rotate secret</button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6">No subscriptions yet.</td></tr>
+      }
+    </tbody>
+  </table>
+
+  @if (selected(); as sub) {
+    <h3>Deliveries for {{ sub.name }}</h3>
+    <table>
+      <thead>
+        <tr><th>Event</th><th>Status</th><th>Attempts</th><th>Last HTTP</th><th>Last error</th><th>Next attempt</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (d of deliveries(); track d.id) {
+          <tr>
+            <td>{{ d.eventType }}</td>
+            <td>{{ d.status }}</td>
+            <td>{{ d.attempts }}</td>
+            <td>{{ d.lastHttpStatus ?? '—' }}</td>
+            <td>{{ d.lastError ?? '—' }}</td>
+            <td>{{ d.nextAttemptAt ?? '—' }}</td>
+            <td>
+              @if (canManage() && d.status === 'FAILED') {
+                <button type="button" [disabled]="busy()" (click)="retry(d)">Retry</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7">No deliveries recorded.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

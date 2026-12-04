@@ -1,0 +1,79 @@
+<section class="integration-panel">
+  <h2>E-mail delivery</h2>
+  <p class="muted">Signing notifications and external invitations. Addresses are masked and invitation links are never shown here.</p>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+
+  <div class="filters">
+    <label>Channel
+      <select name="channel" [(ngModel)]="channelFilter" (ngModelChange)="load()">
+        @for (c of channels; track c) {
+          <option [value]="c">{{ c || 'All' }}</option>
+        }
+      </select>
+    </label>
+    <label>Status
+      <select name="status" [(ngModel)]="statusFilter" (ngModelChange)="load()">
+        @for (s of statuses; track s) {
+          <option [value]="s">{{ s || 'All' }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" [disabled]="loading()" (click)="load()">Refresh</button>
+  </div>
+
+  @if (loading()) {
+    <p>Loading…</p>
+  }
+  <table>
+    <thead>
+      <tr><th>Channel</th><th>Type</th><th>Request</th><th>Recipient</th><th>Status</th><th>Attempts</th><th>Last error</th><th>Changed</th><th></th></tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.channel + row.id) {
+        <tr>
+          <td>{{ row.channel }}</td>
+          <td>{{ row.type }}</td>
+          <td>#{{ row.requestId }}</td>
+          <td>{{ row.recipient }}</td>
+          <td>{{ row.status }}</td>
+          <td>{{ row.attempts }}</td>
+          <td>{{ row.lastError ?? '—' }}</td>
+          <td>{{ row.changedAt ?? '—' }}</td>
+          <td class="actions">
+            <button type="button" (click)="showAttempts(row)">History</button>
+            @if (canRetry() && row.status === 'FAILED') {
+              <button type="button" [disabled]="busy()" (click)="retry(row)">Retry</button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="9">No e-mail deliveries match this filter.</td></tr>
+      }
+    </tbody>
+  </table>
+
+  @if (attemptsFor(); as row) {
+    <h3>Attempts for {{ row.channel }} #{{ row.id }}</h3>
+    <table>
+      <thead><tr><th>#</th><th>Started</th><th>Outcome</th><th>Error</th></tr></thead>
+      <tbody>
+        @for (a of attempts(); track a.attemptNumber) {
+          <tr>
+            <td>{{ a.attemptNumber }}</td>
+            <td>{{ a.startedAt }}</td>
+            <td>{{ a.outcome }}</td>
+            <td>{{ a.errorSummary ?? '—' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4">No attempts recorded.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>

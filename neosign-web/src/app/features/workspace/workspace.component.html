@@ -36,6 +36,12 @@
         <button [class.active]="page() === 'signing'" [disabled]="loading() || saving()" (click)="page.set('signing')">Signing Requests</button>
       }
 
+      @if (selected()?.permissions?.includes('WEBHOOK_READ')) {
+        <button [class.active]="page() === 'webhooks'" [disabled]="loading() || saving()" (click)="page.set('webhooks')">Webhooks</button>
+      }
+      @if (selected()?.permissions?.includes('EMAIL_DELIVERY_READ')) {
+        <button [class.active]="page() === 'email'" [disabled]="loading() || saving()" (click)="page.set('email')">E-mail delivery</button>
+      }
       @if (auth.isPlatformAdmin()) {
         <button (click)="openPlatformAdmin()">
           Platform Administration
@@ -191,6 +197,10 @@
 
         } @else if (page() === 'signing' && workspace.permissions.includes('SIGNING_REQUEST_READ')) { <app-signing [workspace]="workspace" /> } @else if (page() === 'documents' && workspace.permissions.includes('DOCUMENT_READ')) {
           <app-documents [workspace]="workspace" />
+        } @else if (page() === 'webhooks' && workspace.permissions.includes('WEBHOOK_READ')) {
+          <app-webhook-management [workspace]="workspace" />
+        } @else if (page() === 'email' && workspace.permissions.includes('EMAIL_DELIVERY_READ')) {
+          <app-email-delivery [workspace]="workspace" />
         } @else if (page() === 'departments' && canReadDepartments()) {
 
           <div class="heading">

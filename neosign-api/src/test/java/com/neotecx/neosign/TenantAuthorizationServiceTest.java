@@ -174,6 +174,23 @@ void shouldAllowActiveMemberWithRequiredPermission() {
     when(membership.getStatus())
         .thenReturn(MembershipStatus.ACTIVE);
 
+    Tenant activeMembershipTenant = mock(Tenant.class);
+
+    when(activeMembershipTenant.getStatus())
+        .thenReturn(com.neotecx.neosign.tenant.TenantStatus.ACTIVE);
+
+    when(membership.getTenant())
+        .thenReturn(activeMembershipTenant);
+
+    com.neotecx.neosign.user.User activeMembershipUser =
+        mock(com.neotecx.neosign.user.User.class);
+
+    when(activeMembershipUser.getStatus())
+        .thenReturn(com.neotecx.neosign.user.UserStatus.ACTIVE);
+
+    when(membership.getUser())
+        .thenReturn(activeMembershipUser);
+
     when(membershipRoleRepository.findByMembershipId(10L))
         .thenReturn(List.of(membershipRole));
 
@@ -253,6 +270,23 @@ void shouldDenyRoleAssignedToDifferentTenant() {
     when(membership.getStatus())
         .thenReturn(MembershipStatus.ACTIVE);
 
+    Tenant activeMembershipTenant = mock(Tenant.class);
+
+    when(activeMembershipTenant.getStatus())
+        .thenReturn(com.neotecx.neosign.tenant.TenantStatus.ACTIVE);
+
+    when(membership.getTenant())
+        .thenReturn(activeMembershipTenant);
+
+    com.neotecx.neosign.user.User activeMembershipUser =
+        mock(com.neotecx.neosign.user.User.class);
+
+    when(activeMembershipUser.getStatus())
+        .thenReturn(com.neotecx.neosign.user.UserStatus.ACTIVE);
+
+    when(membership.getUser())
+        .thenReturn(activeMembershipUser);
+
     when(membershipRoleRepository.findByMembershipId(10L))
         .thenReturn(List.of(assignedRole));
 
@@ -303,6 +337,23 @@ void shouldDenyWhenRoleDoesNotHaveRequiredPermission() {
     when(membership.getStatus())
         .thenReturn(MembershipStatus.ACTIVE);
 
+    Tenant activeMembershipTenant = mock(Tenant.class);
+
+    when(activeMembershipTenant.getStatus())
+        .thenReturn(com.neotecx.neosign.tenant.TenantStatus.ACTIVE);
+
+    when(membership.getTenant())
+        .thenReturn(activeMembershipTenant);
+
+    com.neotecx.neosign.user.User activeMembershipUser =
+        mock(com.neotecx.neosign.user.User.class);
+
+    when(activeMembershipUser.getStatus())
+        .thenReturn(com.neotecx.neosign.user.UserStatus.ACTIVE);
+
+    when(membership.getUser())
+        .thenReturn(activeMembershipUser);
+
     when(membershipRoleRepository.findByMembershipId(10L))
         .thenReturn(List.of(assignedRole));
 
@@ -350,6 +401,23 @@ void shouldDenyActiveMemberWithoutAssignedRoles() {
     when(membership.getId()).thenReturn(10L);
     when(membership.getStatus())
         .thenReturn(MembershipStatus.ACTIVE);
+
+    Tenant activeMembershipTenant = mock(Tenant.class);
+
+    when(activeMembershipTenant.getStatus())
+        .thenReturn(com.neotecx.neosign.tenant.TenantStatus.ACTIVE);
+
+    when(membership.getTenant())
+        .thenReturn(activeMembershipTenant);
+
+    com.neotecx.neosign.user.User activeMembershipUser =
+        mock(com.neotecx.neosign.user.User.class);
+
+    when(activeMembershipUser.getStatus())
+        .thenReturn(com.neotecx.neosign.user.UserStatus.ACTIVE);
+
+    when(membership.getUser())
+        .thenReturn(activeMembershipUser);
 
     when(membershipRoleRepository.findByMembershipId(10L))
         .thenReturn(List.of());
