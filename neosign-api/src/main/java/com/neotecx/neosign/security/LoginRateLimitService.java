@@ -21,7 +21,20 @@ public class LoginRateLimitService {
     private final Map<String, AttemptRecord> attempts =
         new HashMap<>();
 
+    public synchronized boolean allowLogin(String ip, String email) {
+        if (ip == null || ip.isBlank() || email == null || email.isBlank()) {
+            return false;
+        }
+        // Charge the IP first, so blocked clients cannot fill account buckets.
+        return allowAttempt("ip:" + ip, 50)
+            && allowAttempt("account:" + email, MAX_ATTEMPTS);
+    }
+
     public synchronized boolean allowAttempt(String key) {
+        return allowAttempt(key, MAX_ATTEMPTS);
+    }
+
+    private boolean allowAttempt(String key, int limit) {
 
         if (key == null || key.isBlank()) {
             return false;
@@ -55,7 +68,7 @@ public class LoginRateLimitService {
             return true;
         }
 
-        if (record.count() >= MAX_ATTEMPTS) {
+        if (record.count() >= limit) {
             return false;
         }
 

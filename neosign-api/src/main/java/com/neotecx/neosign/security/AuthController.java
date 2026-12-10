@@ -49,10 +49,7 @@ public class AuthController {
         String normalizedEmail =
             request.email().trim().toLowerCase(Locale.ROOT);
 
-        String rateLimitKey =
-            clientIp + ":" + normalizedEmail;
-
-        if (!rateLimitService.allowAttempt(rateLimitKey)) {
+        if (!rateLimitService.allowLogin(clientIp, normalizedEmail)) {
             throw new ResponseStatusException(
                 HttpStatus.TOO_MANY_REQUESTS,
                 "Too many login attempts. Try again later."

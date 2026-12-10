@@ -77,6 +77,8 @@ class WebhookTenantIsolationTest {
 
    @Test
 void deliveriesOfAnotherTenantSubscriptionAreNeverReturned() {
+    when(db.queryForObject("SELECT COUNT(*) FROM webhook_subscriptions WHERE tenant_id=? AND id=?",
+        Integer.class, TENANT_A, 42L)).thenReturn(0);
     var ex = org.junit.jupiter.api.Assertions.assertThrows(
         org.springframework.web.server.ResponseStatusException.class,
         () -> service.deliveries(TENANT_A, 42L, 10)
@@ -86,5 +88,9 @@ void deliveriesOfAnotherTenantSubscriptionAreNeverReturned() {
         org.springframework.http.HttpStatus.NOT_FOUND,
         ex.getStatusCode()
     );
+    verify(auth).requirePermission(USER, TENANT_A, "WEBHOOK_READ");
+    verify(db).queryForObject("SELECT COUNT(*) FROM webhook_subscriptions WHERE tenant_id=? AND id=?",
+        Integer.class, TENANT_A, 42L);
+    org.mockito.Mockito.verifyNoMoreInteractions(db);
 }
 }
