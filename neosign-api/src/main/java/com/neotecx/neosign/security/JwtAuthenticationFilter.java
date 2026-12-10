@@ -30,6 +30,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthenticationFilter
         extends OncePerRequestFilter {
 
+    private final SessionRevocationService revocations;
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final UserDetailsService userDetailsService;
@@ -37,7 +38,8 @@ public class JwtAuthenticationFilter
     public JwtAuthenticationFilter(
             JwtService jwtService,
             UserRepository userRepository,
-            UserDetailsService userDetailsService) {
+            UserDetailsService userDetailsService, SessionRevocationService revocations) {
+        this.revocations = revocations;
 
         this.jwtService = jwtService;
         this.userRepository = userRepository;
@@ -70,6 +72,11 @@ public class JwtAuthenticationFilter
 
         try {
             Long userId = jwtService.extractUserId(token);
+            if (revocations.isRevoked(token)) {
+                SecurityContextHolder.clearContext();
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+                return;
+            }
 
             User user = userRepository.findById(userId)
                 .orElse(null);

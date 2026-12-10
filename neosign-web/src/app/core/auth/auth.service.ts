@@ -229,6 +229,9 @@ export class AuthService {
 
   logout(): void {
 
+    const previousToken = this.token();
+    const shouldRevoke = previousToken !== null && Date.now() < this.expiresAt;
+
     this.sessionVersion++;
 
     if (this.expiryTimer !== null) {
@@ -240,6 +243,12 @@ export class AuthService {
 
     this.token.set(null);
     this.user.set(null);
+
+    if (shouldRevoke) {
+      this.http.post<void>('/api/v1/auth/logout', null, {
+        headers: { Authorization: `Bearer ${previousToken}` }
+      }).subscribe({ error: () => { console.warn('Server logout could not be confirmed.'); } });
+    }
 
   }
 }

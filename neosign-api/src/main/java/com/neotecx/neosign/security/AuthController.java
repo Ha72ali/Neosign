@@ -25,6 +25,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
+    private final JwtService jwtService;
+    private final SessionRevocationService revocations;
     private final LoginService loginService;
     private final LoginRateLimitService rateLimitService;
     private final CurrentUserProfileService currentUserProfileService;
@@ -32,7 +34,9 @@ public class AuthController {
     public AuthController(
             LoginService loginService,
             LoginRateLimitService rateLimitService,
-            CurrentUserProfileService currentUserProfileService) {
+            CurrentUserProfileService currentUserProfileService, JwtService jwtService, SessionRevocationService revocations) {
+        this.jwtService = jwtService;
+        this.revocations = revocations;
 
         this.loginService = loginService;
         this.rateLimitService = rateLimitService;
@@ -60,6 +64,17 @@ public class AuthController {
             loginService.login(request);
 
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpServletRequest request) {
+        String header = request.getHeader("Authorization");
+        if (header == null || !header.startsWith("Bearer ")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        String token = header.substring(7).trim();
+        revocations.revoke(token, jwtService.extractExpiration(token));
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me")
