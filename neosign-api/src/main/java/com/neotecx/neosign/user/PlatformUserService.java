@@ -28,6 +28,7 @@ public class PlatformUserService {
     private final PlatformAuthorizationService authorization;
     private final CurrentUserService currentUserService;
     private final JdbcTemplate jdbc;
+    private final com.neotecx.neosign.membership.TenantAdminGuard tenantAdmins;
 
     public PlatformUserService(
             UserRepository repository,
@@ -35,7 +36,9 @@ public class PlatformUserService {
             PasswordEncoder passwordEncoder,
             PlatformAuthorizationService authorization,
             CurrentUserService currentUserService,
-            JdbcTemplate jdbc) {
+            JdbcTemplate jdbc,
+            com.neotecx.neosign.membership.TenantAdminGuard tenantAdmins) {
+        this.tenantAdmins = tenantAdmins;
 
         this.repository = repository;
         this.userService = userService;
@@ -153,6 +156,10 @@ public class PlatformUserService {
         User user = userService.findById(id);
 
         protectPlatformAccount(id);
+
+        if (status != UserStatus.ACTIVE) {
+            tenantAdmins.requireUserCanBeDisabled(id);
+        }
 
         if (status == UserStatus.PENDING) {
 

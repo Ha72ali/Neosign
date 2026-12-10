@@ -23,6 +23,7 @@ public class PlatformMembershipService {
     private final MembershipRoleRepository membershipRoles;
     private final RoleAssignmentService roleAssignment;
     private final PlatformAuthorizationService authorization;
+    private final TenantAdminGuard tenantAdmins;
 
     public PlatformMembershipService(
             TenantMembershipRepository memberships,
@@ -31,8 +32,10 @@ public class PlatformMembershipService {
             RoleRepository roles,
             MembershipRoleRepository membershipRoles,
             RoleAssignmentService roleAssignment,
-            PlatformAuthorizationService authorization) {
+            PlatformAuthorizationService authorization,
+            TenantAdminGuard tenantAdmins) {
 
+        this.tenantAdmins = tenantAdmins;
         this.memberships = memberships;
         this.membershipService = membershipService;
         this.tenants = tenants;
@@ -160,6 +163,13 @@ public class PlatformMembershipService {
             }
         }
 
+        if (membership.getStatus() == MembershipStatus.ACTIVE
+                && status != MembershipStatus.ACTIVE
+                && tenantAdmins.isActiveTenantAdmin(membershipId)) {
+
+            tenantAdmins.requireRemainingAdmin(tenantId, List.of(membershipId));
+        }
+
         membership.updateStatus(status);
 
         memberships.saveAndFlush(membership);
@@ -205,7 +215,13 @@ public class PlatformMembershipService {
         TenantMembership membership =
             requireMembership(tenantId, membershipId);
 
-        requireRole(tenantId, roleId);
+        Role role = requireRole(tenantId, roleId);
+
+        if ("TENANT_ADMIN".equals(role.getRoleCode())
+                && tenantAdmins.isActiveTenantAdmin(membershipId)) {
+
+            tenantAdmins.requireRemainingAdmin(tenantId, List.of(membershipId));
+        }
 
         membershipRoles.findById(
             new MembershipRoleId(membershipId, roleId)
