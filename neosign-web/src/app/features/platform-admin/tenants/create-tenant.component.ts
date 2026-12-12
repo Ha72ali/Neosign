@@ -28,7 +28,12 @@ import {
   standalone: true,
   imports: [ReactiveFormsModule],
   templateUrl: './create-tenant.component.html',
-  styleUrl: './create-tenant.component.scss'
+  styles: [`
+    .create-card { display: grid; gap: 1rem; }
+    .create-card__header p { margin: 0.25rem 0 0; }
+    .create-form { display: grid; gap: 1rem; }
+    .create-form__actions { margin-top: 0.25rem; }
+  `]
 })
 export class CreateTenantComponent {
 

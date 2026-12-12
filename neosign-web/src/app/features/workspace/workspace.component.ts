@@ -1,5 +1,11 @@
-import { SigningComponent } from './signing.component';
+import { SendWizardComponent } from '../send/send-wizard.component';
+import { SigningHubComponent, HubView } from '../signing/signing-hub.component';
+import { DashboardComponent } from './dashboard.component';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { ToastHostComponent } from '../../shared/ui/toast-host.component';
+import { ThemeService } from '../../core/theme/theme.service';
 import { DocumentsComponent } from './documents.component';
+import { DocumentRow } from '../../core/models/signing.model';
 import { WebhookManagementComponent } from '../integrations/webhook-management.component';
 import { EmailDeliveryComponent } from '../integrations/email-delivery.component';
 import {
@@ -30,13 +36,50 @@ import {
 @Component({
   selector: 'app-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, DocumentsComponent, SigningComponent, WebhookManagementComponent, EmailDeliveryComponent],
+  imports: [CommonModule, FormsModule, DocumentsComponent, SendWizardComponent, SigningHubComponent, WebhookManagementComponent, EmailDeliveryComponent, DashboardComponent, IconComponent, ToastHostComponent],
   templateUrl: './workspace.component.html',
   styleUrl: './workspace.component.scss'
 })
 export class WorkspaceComponent implements OnInit {
 
   readonly auth = inject(AuthService);
+  readonly theme = inject(ThemeService);
+
+  private static readonly SIDEBAR_KEY = 'neosign.sidebar';
+
+  readonly sidebarCollapsed = signal(WorkspaceComponent.readSidebarState());
+
+  readonly pageTitle = computed(() => {
+    const titles: Record<string, string> = {
+      dashboard: 'Dashboard',
+      send: 'Send for signature',
+      documents: 'Documents',
+      inbox: 'Inbox',
+      sent: 'Sent',
+      completed: 'Completed',
+      contacts: 'Contacts',
+      activity: 'Activity',
+      departments: 'Departments',
+      webhooks: 'Webhooks',
+      email: 'Email delivery'
+    };
+    return titles[this.page()] ?? 'Dashboard';
+  });
+
+  /** Hub views are shown only when the signed-in role can read them. */
+  readonly hubView = computed<HubView | null>(() => {
+    const p = this.page();
+    const perms = this.selected()?.permissions ?? [];
+    if (p === 'inbox' || p === 'sent' || p === 'completed' || p === 'activity') {
+      return perms.includes('SIGNING_REQUEST_READ') ? p : null;
+    }
+    if (p === 'contacts') {
+      return perms.includes('SIGNING_REQUEST_CREATE') ? p : null;
+    }
+    return null;
+  });
+
+  readonly pendingDocument = signal<DocumentRow | null>(null);
 
   private readonly service = inject(WorkspaceService);
   private readonly router = inject(Router);
@@ -51,7 +94,7 @@ export class WorkspaceComponent implements OnInit {
   readonly error = signal('');
   readonly success = signal('');
 
-  readonly page = signal<'dashboard' | 'departments' | 'documents' | 'signing' | 'webhooks' | 'email'>('dashboard');
+  readonly page = signal<'dashboard' | 'send' | 'documents' | 'inbox' | 'sent' | 'completed' | 'contacts' | 'activity' | 'departments' | 'webhooks' | 'email'>('dashboard');
 
   readonly canReadDepartments = computed(() =>
     this.selected()?.permissions.includes('USER_READ') ?? false
@@ -250,17 +293,53 @@ export class WorkspaceComponent implements OnInit {
   }
 
   openDocuments(): void {
-    if (this.loading() || this.saving() || !this.selected()?.permissions.includes('DOCUMENT_READ')) return;
-    this.page.set('documents');
+    if (!this.selected()?.permissions.includes('DOCUMENT_READ')) return;
+    this.openPage('documents');
+  }
+
+  /** Navigates to a shell page. Ignored while a load or save is running, so no half-finished state is left behind. */
+  openPage(page: 'send' | 'documents' | 'inbox' | 'sent' | 'completed' | 'contacts' | 'activity' | 'departments' | 'webhooks' | 'email' | 'dashboard'): void {
+    if (this.loading() || this.saving()) return;
+    this.page.set(page);
     this.error.set('');
     this.success.set('');
     this.formVisible.set(false);
   }
 
+  openSendFor(doc: DocumentRow): void {
+    this.pendingDocument.set(doc);
+    this.openPage('send');
+  }
+
+  openSentAfterSend(requestId: number): void {
+    void requestId;
+    this.openPage('sent');
+  }
+
   openDashboard(): void {
-    if (this.saving() || this.loading()) return;
-    this.page.set('dashboard');
-    this.formVisible.set(false);
+    this.openPage('dashboard');
+  }
+
+  toggleSidebar(): void {
+    const next = !this.sidebarCollapsed();
+    this.sidebarCollapsed.set(next);
+    try {
+      localStorage.setItem(WorkspaceComponent.SIDEBAR_KEY, next ? 'collapsed' : 'expanded');
+    } catch {
+      // Storage unavailable: the choice applies for this session only.
+    }
+  }
+
+  openSigningPage(): void {
+    this.openPage('inbox');
+  }
+
+  private static readSidebarState(): boolean {
+    try {
+      return localStorage.getItem(WorkspaceComponent.SIDEBAR_KEY) === 'collapsed';
+    } catch {
+      return false;
+    }
   }
 
   openPlatformAdmin(): void {

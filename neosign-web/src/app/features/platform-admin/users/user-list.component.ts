@@ -1,19 +1,27 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { UserService } from '../../../core/services/user.service';
+import { ConfirmService } from '../../../shared/ui/confirm.service';
 import { UserResponse } from '../../../core/models/user.model';
 
 @Component({
   selector: 'app-user-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TitleCasePipe],
   templateUrl: './user-list.component.html',
-  styleUrl: './user-list.component.scss'
+  styles: [`
+    .overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 1rem; background: rgb(15 23 42 / 0.45); }
+    .modal { width: min(480px, 100%); max-height: 90vh; overflow: auto; display: grid; gap: 1rem; padding: 1.25rem; border-radius: var(--ns-radius); background: var(--ns-surface); border: 1px solid var(--ns-border); box-shadow: var(--ns-shadow, 0 12px 32px rgb(0 0 0 / 0.2)); }
+    .modal form { display: grid; gap: 0.85rem; }
+    .modal__actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+    .modal h2 { margin: 0; font-size: 1.1rem; }
+  `]
 })
 export class UserListComponent implements OnInit {
 
   private readonly service = inject(UserService);
+  private readonly confirm = inject(ConfirmService);
 
   users: UserResponse[] = [];
   search = '';
@@ -152,12 +160,17 @@ export class UserListComponent implements OnInit {
     });
   }
 
-  changeStatus(user: UserResponse, status: string): void {
+  async changeStatus(user: UserResponse, status: string): Promise<void> {
     if (this.saving) return;
 
-    if (!window.confirm(
-      `Change ${user.fullName} account status to ${status}?`
-    )) return;
+    const destructive = status !== 'ACTIVE';
+    const ok = await this.confirm.ask({
+      title: status === 'ACTIVE' ? 'Activate account?' : `${status === 'DISABLED' ? 'Disable' : 'Suspend'} account?`,
+      message: `${user.fullName} (${user.email}) will be set to ${status.toLowerCase()}. ${destructive ? 'They will not be able to sign in until the account is activated again.' : 'They will be able to sign in again.'}`,
+      confirmLabel: status === 'ACTIVE' ? 'Activate' : (status === 'DISABLED' ? 'Disable' : 'Suspend'),
+      danger: destructive
+    });
+    if (!ok) return;
 
     this.saving = true;
     this.error = '';

@@ -1,0 +1,340 @@
+@switch (view()) {
+
+  @case ('inbox') {
+    <section class="page" aria-labelledby="inbox-title">
+      @if (reviewing(); as r) {
+        <app-task-review [tenant]="tenant()" [requestId]="r.id" [title]="r.title"
+                         (closed)="reviewing.set(null)" (finished)="onReviewFinished($event)" />
+      } @else {
+        <header class="page-header">
+          <div>
+            <h1 id="inbox-title">Inbox</h1>
+            <p>Documents waiting for your signature or approval.</p>
+          </div>
+        </header>
+        @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
+        <div class="toolbar">
+          <label class="field">Filter
+            <input class="input" type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Search by title" />
+          </label>
+          <span class="toolbar__spacer"></span>
+          <button type="button" class="btn btn--ghost" (click)="reload()" [disabled]="loading()">
+            <ns-icon name="refresh" /> Refresh
+          </button>
+        </div>
+        @if (loading()) {
+          <div class="skeleton" role="status"><span class="visually-hidden">Loading tasks</span><div class="skeleton__line"></div><div class="skeleton__line"></div></div>
+        } @else if (filteredTasks().length) {
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th scope="col">Document</th><th scope="col">Action</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Open</span></th></tr></thead>
+              <tbody>
+                @for (t of filteredTasks(); track t.id) {
+                  <tr>
+                    <td><span class="cell-title">{{ t.title }}</span></td>
+                    <td><span class="badge">{{ t.action_type === 'SIGN' ? 'Sign' : 'Approve' }}</span></td>
+                    <td><span class="badge badge--primary">Ready</span></td>
+                    <td class="num"><button type="button" class="btn btn--small" (click)="review(t)">Review</button></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="card empty">
+            <ns-icon name="inbox" />
+            <h3>You are up to date</h3>
+            <p>When someone sends you a document to sign, it appears here.</p>
+          </div>
+        }
+      }
+    </section>
+  }
+
+  @case ('sent') {
+    <section class="page" aria-labelledby="sent-title">
+      <header class="page-header">
+        <div>
+          <h1 id="sent-title">Sent</h1>
+          <p>Requests you created. Open one to track recipients and manage secure links.</p>
+        </div>
+        <div class="page-actions">
+          <button type="button" class="btn" (click)="openSend.emit()">
+            <ns-icon name="send" /> Send for signature
+          </button>
+        </div>
+      </header>
+      @if (emailEnabled() === false) {
+        <p class="notice notice--warning" role="status">Email delivery is not configured on this server. Share secure links with external recipients yourself.</p>
+      }
+      @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
+      <div class="toolbar">
+        <label class="field">Filter
+          <input class="input" type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Search by title or status" />
+        </label>
+      </div>
+      @if (loading()) {
+        <div class="skeleton" role="status"><span class="visually-hidden">Loading requests</span><div class="skeleton__line"></div><div class="skeleton__line"></div></div>
+      } @else if (filteredSent().length) {
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Request</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+              @for (r of filteredSent(); track r.id) {
+                <tr [class.row-active]="selectedId() === r.id">
+                  <td>
+                    <button type="button" class="btn--link cell-title" [attr.aria-expanded]="selectedId() === r.id" (click)="select(r)">{{ r.title }}</button>
+                    <div class="cell-sub">Request #{{ r.id }}</div>
+                  </td>
+                  <td><span class="badge" [ngClass]="statusTone(r.status)">{{ r.status | titlecase }}</span></td>
+                  <td>
+                    <span class="row-actions">
+                      @if (r.status === 'DRAFT') { <button type="button" class="btn btn--small" (click)="sendDraft(r)">Send</button> }
+                      @if (canCancel(r.status)) { <button type="button" class="btn btn--ghost btn--small" (click)="cancelRequest(r)">Cancel</button> }
+                    </span>
+                  </td>
+                </tr>
+                @if (selectedId() === r.id) {
+                  <tr class="detail-row">
+                    <td colspan="3">
+                      @if (summary(); as s) {
+                        <div class="detail">
+                          <p class="cell-sub">Document: {{ s.documentTitle }} · Version {{ s.versionNumber }} · Created {{ s.createdAt | slice:0:16 }}</p>
+                          <div class="table-wrap">
+                            <table class="table">
+                              <thead><tr><th scope="col">Order</th><th scope="col">Recipient</th><th scope="col">Action</th><th scope="col">Status</th><th scope="col">Delivery</th></tr></thead>
+                              <tbody>
+                                @for (p of s.participants; track p.id) {
+                                  <tr>
+                                    <td>{{ p.order }}</td>
+                                    <td><span class="cell-title">{{ p.name || p.email }}</span><div class="cell-sub">{{ p.email }}</div></td>
+                                    <td>{{ p.action === 'SIGN' ? 'Sign' : 'Approve' }}</td>
+                                    <td><span class="badge" [ngClass]="statusTone(p.status)">{{ participantStatus(p.status) }}</span></td>
+                                    <td>{{ p.kind === 'INTERNAL' ? 'NeoSign account' : 'Secure link' }}</td>
+                                  </tr>
+                                }
+                              </tbody>
+                            </table>
+                          </div>
+
+                          @if (s.isCreator && guests().length) {
+                            <h3 class="card__title">External recipients</h3>
+                            <ul class="guest-list">
+                              @for (g of guests(); track g.id) {
+                                <li>
+                                  <span class="cell-title">{{ g.guest_email }}</span>
+                                  <span class="badge" [ngClass]="statusTone(g.status)">{{ guestStatus(g) }}</span>
+                                  <span class="row-actions">
+                                    @if (g.status === 'READY') {
+                                      @if (emailEnabled() === false) {
+                                        <button type="button" class="btn btn--ghost btn--small" (click)="issueLink(g)">New secure link</button>
+                                      } @else {
+                                        <button type="button" class="btn btn--ghost btn--small" (click)="resend(g)">Resend invitation</button>
+                                      }
+                                      <button type="button" class="btn btn--ghost btn--small" (click)="revoke(g)">Revoke</button>
+                                    }
+                                  </span>
+                                  @if (guestLinks()[g.id]; as link) {
+                                    <input class="input guest-list__link" readonly [value]="link" (focus)="$any($event.target).select()" [attr.aria-label]="'Secure link for ' + g.guest_email" />
+                                    <button type="button" class="btn btn--ghost btn--small" (click)="copy(link)">Copy link</button>
+                                  }
+                                </li>
+                              }
+                            </ul>
+                          }
+                        </div>
+                      } @else {
+                        <div class="skeleton" role="status"><span class="visually-hidden">Loading details</span><div class="skeleton__line"></div></div>
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="card empty">
+          <ns-icon name="send" />
+          <h3>No requests yet</h3>
+          <p>Send a document for signature to see it here.</p>
+          <button type="button" class="btn" (click)="openSend.emit()">Send for signature</button>
+        </div>
+      }
+    </section>
+  }
+
+  @case ('completed') {
+    <section class="page" aria-labelledby="completed-title">
+      <header class="page-header">
+        <div>
+          <h1 id="completed-title">Completed</h1>
+          <p>Fully signed documents. Download the signed PDF, the evidence report, or check a copy against the stored record.</p>
+        </div>
+      </header>
+      @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
+      <div class="toolbar">
+        <label class="field">Filter
+          <input class="input" type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Search by title" />
+        </label>
+      </div>
+      @if (loading()) {
+        <div class="skeleton" role="status"><span class="visually-hidden">Loading completed documents</span><div class="skeleton__line"></div></div>
+      } @else if (filteredCompleted().length) {
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Document</th><th scope="col">Downloads</th></tr></thead>
+            <tbody>
+              @for (r of filteredCompleted(); track r.id) {
+                <tr>
+                  <td><span class="cell-title">{{ r.title }}</span><div class="cell-sub">Request #{{ r.id }}</div></td>
+                  <td>
+                    <span class="row-actions">
+                      <button type="button" class="btn btn--small" (click)="downloadCompleted(r)">Signed PDF</button>
+                      <button type="button" class="btn btn--ghost btn--small" (click)="downloadCertificate(r)">Evidence report</button>
+                      <button type="button" class="btn btn--ghost btn--small" (click)="downloadEvidence(r)">Evidence JSON</button>
+                      <label class="btn btn--ghost btn--small file-btn">
+                        Check a PDF
+                        <input type="file" accept="application/pdf" class="visually-hidden" (change)="verify(r, $event)" />
+                      </label>
+                    </span>
+                    @if (verification()[r.id]; as message) {
+                      <p class="cell-sub" role="status">{{ message }}</p>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="card empty">
+          <ns-icon name="circle-check" />
+          <h3>Nothing completed yet</h3>
+          <p>Finished documents appear here with their signed PDF and evidence.</p>
+        </div>
+      }
+    </section>
+  }
+
+  @case ('activity') {
+    <section class="page" aria-labelledby="activity-title">
+      <header class="page-header">
+        <div>
+          <h1 id="activity-title">Activity</h1>
+          <p>Notifications and the signing event log for your requests.</p>
+        </div>
+        <div class="page-actions">
+          <button type="button" class="btn btn--ghost" (click)="showNotifications.set(!showNotifications())" [attr.aria-expanded]="showNotifications()">
+            Notifications ({{ feed().unread }} unread)
+          </button>
+        </div>
+      </header>
+
+      @if (showNotifications()) {
+        <div class="card">
+          <div class="toolbar">
+            <h2 class="card__title">Notifications</h2>
+            <span class="toolbar__spacer"></span>
+            <button type="button" class="btn btn--ghost btn--small" (click)="markAllRead()" [disabled]="!feed().unread">Mark all read</button>
+          </div>
+          @for (n of feed().items; track n.id) {
+            <div class="notice-row">
+              <div>
+                <span class="cell-title">{{ n.title }}</span>
+                <div class="cell-sub">{{ n.event_type | titlecase }} · {{ n.created_at | slice:0:16 }}</div>
+              </div>
+              @if (!n.read_at) {
+                <button type="button" class="btn btn--ghost btn--small" (click)="markRead(n.id)">Mark read</button>
+              } @else {
+                <span class="badge">Read</span>
+              }
+            </div>
+          } @empty {
+            <p class="field-hint">No notifications.</p>
+          }
+        </div>
+      }
+
+      @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
+      <div class="toolbar">
+        <label class="field">Filter events
+          <input class="input" type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Search events" />
+        </label>
+        <span class="toolbar__spacer"></span>
+        <button type="button" class="btn btn--ghost" (click)="exportActivity()" [disabled]="!filteredActivity().length">
+          <ns-icon name="download" /> Export JSON
+        </button>
+      </div>
+      @if (loading()) {
+        <div class="skeleton" role="status"><span class="visually-hidden">Loading activity</span><div class="skeleton__line"></div></div>
+      } @else if (filteredActivity().length) {
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Time</th><th scope="col">Request</th><th scope="col">Event</th><th scope="col">Actor</th></tr></thead>
+            <tbody>
+              @for (a of filteredActivity(); track $index) {
+                <tr>
+                  <td>{{ a.event_time | slice:0:19 }}</td>
+                  <td>{{ a.title }}</td>
+                  <td><span class="badge">{{ a.event_type | titlecase }}</span></td>
+                  <td>{{ a.guest_participant_id ? 'External recipient' : (a.actor_id ? 'User ' + a.actor_id : 'System') }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="card empty">
+          <ns-icon name="clock" />
+          <h3>No activity yet</h3>
+          <p>Events appear here as requests are sent, signed and completed.</p>
+        </div>
+      }
+    </section>
+  }
+
+  @case ('contacts') {
+    <section class="page" aria-labelledby="contacts-title">
+      <header class="page-header">
+        <div>
+          <h1 id="contacts-title">Contacts</h1>
+          <p>People you can send documents to: NeoSign members and external recipients from your earlier requests.</p>
+        </div>
+        <div class="page-actions">
+          <button type="button" class="btn" (click)="openSend.emit()"><ns-icon name="send" /> Send for signature</button>
+        </div>
+      </header>
+      @if (error()) { <p class="field-error" role="alert">{{ error() }}</p> }
+      <div class="toolbar">
+        <label class="field">Filter
+          <input class="input" type="search" [ngModel]="query()" (ngModelChange)="query.set($event)" placeholder="Search by name or email" />
+        </label>
+      </div>
+      @if (loading()) {
+        <div class="skeleton" role="status"><span class="visually-hidden">Loading contacts</span><div class="skeleton__line"></div></div>
+      } @else if (filteredContacts().length) {
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Type</th></tr></thead>
+            <tbody>
+              @for (c of filteredContacts(); track c.email) {
+                <tr>
+                  <td>{{ c.name || '—' }}</td>
+                  <td>{{ c.email }}</td>
+                  <td><span class="badge" [class.badge--primary]="c.kind === 'MEMBER'">{{ c.kind === 'MEMBER' ? 'NeoSign account' : 'External' }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="card empty">
+          <ns-icon name="users" />
+          <h3>No contacts yet</h3>
+          <p>Contacts appear as members join the workspace or as you send to external recipients.</p>
+        </div>
+      }
+    </section>
+  }
+}

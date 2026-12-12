@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 
+import { DashboardSummary } from '../models/dashboard.model';
 import {
   TenantWorkspace,
   Department,
@@ -20,6 +21,12 @@ export class WorkspaceService {
   getWorkspace(tenantId: number) {
     return this.http.get<TenantWorkspace>(
       `${this.baseUrl}/${tenantId}`
+    );
+  }
+
+  getDashboard(tenantId: number) {
+    return this.http.get<DashboardSummary>(
+      `${this.baseUrl}/${tenantId}/dashboard`
     );
   }
 

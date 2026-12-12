@@ -1,10 +1,218 @@
-import {Component,inject,OnInit} from '@angular/core';
-import {HttpClient} from '@angular/common/http';
-import {FormsModule} from '@angular/forms';
-@Component({standalone:true,imports:[FormsModule],template:`<main><h1>NeoSign | Secure document review</h1><p role="status">{{message}}</p>@if(review&&!done){<h2>{{review.title}}</h2><button (click)="openPdf()" [disabled]="busy">Download document for review</button>@for(f of review.fields;track f.id){<p>Page {{f.page}} · {{f.type}} {{f.required?'(required)':''}}</p>@if(f.type==='CHECKBOX'){<input type="checkbox" (change)="values[f.id]=$any($event.target).checked?'true':'false'">}@else{<input [(ngModel)]="values[f.id]" maxlength="500" [placeholder]="f.type">}}@if(review.action==='SIGN'){<p><label><input type="checkbox" [(ngModel)]="consent"> I consent to electronic signing and adopt my submitted signature and fields.</label></p><button [disabled]="busy||!consent||!reviewed" (click)="submit('SIGN')">Sign</button>}@else{<button [disabled]="busy||!reviewed" (click)="submit('APPROVE')">Approve</button>}<button [disabled]="busy" (click)="submit('REJECT')">Reject</button>}</main>`,styles:[`main{max-width:800px;margin:40px auto;padding:28px;background:white;color:#102a43;border:1px solid #dbe4ee;border-radius:12px}button,input{padding:10px;margin:6px}button{background:#102a43;color:white;border:0;border-radius:5px}button:disabled{opacity:.5}`]})
-export class GuestSignComponent implements OnInit{
- private http=inject(HttpClient);private token='';review:any=null;values:Record<string,string>={};consent=false;busy=false;done=false;reviewed=false;message='Loading invitation…';private base='/api/v1/guest-sign/';
- ngOnInit(){this.token=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);this.http.post<any>(this.base+'review',{token:this.token}).subscribe({next:r=>{this.review=r;this.message='Review the document before submitting.';},error:(e:{status?:number})=>this.message=e?.status===429?'Too many attempts. Wait a minute and try again.':'Invitation unavailable. Request a new link.'});}
- openPdf(){this.busy=true;this.http.post(this.base+'pdf',{token:this.token},{responseType:'blob'}).subscribe({next:b=>{const url=URL.createObjectURL(b);const a=document.createElement('a');a.href=url;a.download='document.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);this.reviewed=true;this.busy=false;},error:()=>{this.busy=false;this.message='Document unavailable.';}});}
- submit(action:string){if(this.busy||!confirm('Confirm '+action.toLowerCase()+'?'))return;this.busy=true;this.http.post(this.base+'act',{token:this.token,action,consent:this.consent,values:this.values}).subscribe({next:()=>{this.done=true;this.token='';this.message='Your response has been recorded.';this.busy=false;},error:(e:{status?:number})=>{this.message=e?.status===429?'Too many attempts. Wait a minute and try again.':'Submission failed. Check required fields or request a new invitation.';this.busy=false;}});}
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+  viewChild
+} from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { GlobalWorkerOptions, PDFDocumentProxy, RenderTask, getDocument } from 'pdfjs-dist';
+import { finalize } from 'rxjs';
+
+import { DraftField } from '../../core/models/signing.model';
+import { ConfirmService } from '../../shared/ui/confirm.service';
+import { IconComponent } from '../../shared/ui/icon.component';
+import { SignaturePadComponent } from '../../shared/ui/signature-pad.component';
+
+interface GuestReview {
+  title: string;
+  action: 'SIGN' | 'APPROVE';
+  fields: DraftField[];
+}
+
+const VIEW_SCALE = 1.2;
+
+/**
+ * Public signing page reached through a private invitation link. The token is read from the URL
+ * fragment (so it is not sent to a server in a query string) and then removed from the address bar.
+ * The page never shows account navigation and never reveals other documents.
+ */
+@Component({
+  selector: 'app-guest-sign',
+  standalone: true,
+  imports: [FormsModule, IconComponent, SignaturePadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './guest-sign.component.html',
+  styleUrl: './guest-sign.component.scss'
+})
+export class GuestSignComponent implements OnInit {
+
+  private readonly http = inject(HttpClient);
+  private readonly confirm = inject(ConfirmService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly canvasRef = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly base = '/api/v1/guest-sign/';
+
+  private token = '';
+  private doc: PDFDocumentProxy | null = null;
+  private renderTask: RenderTask | null = null;
+
+  readonly phase = signal<'loading' | 'invalid' | 'ready' | 'done'>('loading');
+  readonly review = signal<GuestReview | null>(null);
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly outcome = signal<'SIGN' | 'APPROVE' | 'REJECT' | null>(null);
+  readonly consent = signal(false);
+  readonly values = signal<Partial<Record<string, string>>>({});
+  readonly pdfReady = signal(false);
+  readonly page = signal(1);
+  readonly pages = signal(0);
+  readonly pageWidth = signal(0);
+  readonly pageHeight = signal(0);
+  readonly fields = computed(() => this.review()?.fields ?? []);
+  readonly pageFields = computed(() => this.fields().filter(f => f.page === this.page()));
+  readonly missing = computed(() => this.fields()
+    .filter(f => f.required)
+    .filter(f => {
+      const v = (this.values()[f.id] ?? '').trim();
+      return f.type === 'CHECKBOX' ? v !== 'true' : v === '';
+    }));
+  readonly isSigning = computed(() => this.review()?.action === 'SIGN');
+  readonly canSign = computed(() => this.consent() && this.missing().length === 0 && !this.busy());
+
+  ngOnInit(): void {
+    GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs';
+    this.token = location.hash.slice(1);
+    history.replaceState(null, '', location.pathname + location.search);
+    this.destroyRef.onDestroy(() => {
+      this.renderTask?.cancel();
+      void this.doc?.destroy();
+    });
+    if (!this.token) {
+      this.phase.set('invalid');
+      return;
+    }
+    this.http.post<GuestReview>(this.base + 'review', { token: this.token }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => {
+        this.review.set(r);
+        this.phase.set('ready');
+        this.loadPdf();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.phase.set('invalid');
+        this.error.set(this.explain(e, 'This invitation is no longer available. Ask the sender for a new link.'));
+      }
+    });
+  }
+
+  private loadPdf(): void {
+    this.http.post(this.base + 'pdf', { token: this.token }, { responseType: 'arraybuffer' }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: async bytes => {
+        try {
+          this.doc = await getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
+          this.pages.set(this.doc.numPages);
+          setTimeout(() => void this.renderPage());
+        } catch {
+          this.error.set('The document could not be displayed. Try again later.');
+        }
+      },
+      error: (e: HttpErrorResponse) => this.error.set(this.explain(e, 'The document is unavailable right now.'))
+    });
+  }
+
+  async renderPage(): Promise<void> {
+    if (!this.doc) {
+      return;
+    }
+    this.renderTask?.cancel();
+    this.pdfReady.set(false);
+    try {
+      const page = await this.doc.getPage(this.page());
+      const viewport = page.getViewport({ scale: VIEW_SCALE });
+      const canvas = this.canvasRef()?.nativeElement;
+      if (!canvas) {
+        return;
+      }
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      this.pageWidth.set(canvas.width);
+      this.pageHeight.set(canvas.height);
+      this.renderTask = page.render({ canvas, viewport });
+      await this.renderTask.promise;
+      this.pdfReady.set(true);
+    } catch {
+      // A render cancelled by page navigation is expected.
+    }
+  }
+
+  goTo(page: number): void {
+    if (page < 1 || page > this.pages() || page === this.page()) {
+      return;
+    }
+    this.page.set(page);
+    void this.renderPage();
+  }
+
+  setValue(id: string, value: string): void {
+    this.values.update(v => ({ ...v, [id]: value }));
+  }
+
+  focusField(id: string): void {
+    document.getElementById('field-' + id)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  setCheckbox(id: string, checked: boolean): void {
+    this.setValue(id, checked ? 'true' : 'false');
+  }
+
+  fieldLabel(field: DraftField): string {
+    return field.type.replace('_', ' ').toLowerCase();
+  }
+
+  async submit(action: 'SIGN' | 'APPROVE' | 'REJECT'): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    if (action === 'SIGN' && !this.canSign()) {
+      return;
+    }
+    const ok = await this.confirm.ask({
+      title: action === 'SIGN' ? 'Sign this document?' : action === 'APPROVE' ? 'Approve this document?' : 'Reject this document?',
+      message: action === 'SIGN'
+        ? 'Your signature and entries will be applied to the document. This cannot be undone.'
+        : action === 'APPROVE'
+          ? 'Approving records your approval for this document.'
+          : 'Rejecting stops this request for everyone.',
+      confirmLabel: action === 'SIGN' ? 'Sign' : action === 'APPROVE' ? 'Approve' : 'Reject',
+      danger: action === 'REJECT'
+    });
+    if (!ok) {
+      return;
+    }
+    const values: Record<string, string> = {};
+    for (const f of this.fields()) {
+      const v = this.values()[f.id];
+      if (v) {
+        values[f.id] = v;
+      }
+    }
+    this.busy.set(true);
+    this.error.set('');
+    this.http.post(this.base + 'act', {
+      token: this.token,
+      action,
+      consent: action === 'SIGN' ? this.consent() : false,
+      values: action === 'SIGN' ? values : {}
+    }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
+      next: () => {
+        this.token = '';
+        this.outcome.set(action);
+        this.phase.set('done');
+      },
+      error: (e: HttpErrorResponse) => this.error.set(this.explain(e, 'Your response could not be recorded. Check the required fields and try again.'))
+    });
+  }
+
+  private explain(e: HttpErrorResponse, fallback: string): string {
+    if (e.status === 429) {
+      return 'Too many attempts. Wait a minute and try again.';
+    }
+    return fallback;
+  }
 }

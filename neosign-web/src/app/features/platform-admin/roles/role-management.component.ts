@@ -7,13 +7,14 @@ import {
   DestroyRef
 } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
+import { CommonModule, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Observable, forkJoin, finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { TenantService } from '../../../core/services/tenant.service';
 import { UserService } from '../../../core/services/user.service';
+import { ConfirmService } from '../../../shared/ui/confirm.service';
 
 import { TenantResponse } from '../../../core/models/tenant.model';
 
@@ -26,15 +27,24 @@ import {
 @Component({
   selector: 'app-role-management',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TitleCasePipe],
   templateUrl: './role-management.component.html',
-  styleUrl: './role-management.component.scss'
+  styles: [`
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; }
+    .kpi { display: grid; gap: 0.3rem; }
+    .kpi__value { font-size: 1.6rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .add-form { display: grid; gap: 0.85rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .add-form__submit { grid-column: 1 / -1; justify-content: flex-end; }
+    .search-row { display: flex; gap: 0.5rem; }
+    .search-row .input { flex: 1 1 auto; min-width: 0; }
+  `]
 })
 export class RoleManagementComponent implements OnInit {
 
   private readonly tenantService = inject(TenantService);
   private readonly userService = inject(UserService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirm = inject(ConfirmService);
 
   readonly tenants = signal<TenantResponse[]>([]);
   readonly users = signal<UserResponse[]>([]);
@@ -224,18 +234,22 @@ export class RoleManagementComponent implements OnInit {
     );
   }
 
-  removeRole(
+  async removeRole(
     member: MembershipResponse,
     role: RoleResponse
-  ): void {
+  ): Promise<void> {
 
     const tenantId = this.tenantId();
 
     if (tenantId === null) return;
 
-    if (!window.confirm(
-      `Remove ${role.roleName} from ${member.fullName}?`
-    )) return;
+    const ok = await this.confirm.ask({
+      title: 'Remove role?',
+      message: `${role.roleName} will be removed from ${member.fullName} in this organization.`,
+      confirmLabel: 'Remove role',
+      danger: true
+    });
+    if (!ok) return;
 
     this.execute(
       this.userService.removeRole(
@@ -245,18 +259,23 @@ export class RoleManagementComponent implements OnInit {
     );
   }
 
-  changeStatus(
+  async changeStatus(
     member: MembershipResponse,
     status: string
-  ): void {
+  ): Promise<void> {
 
     const tenantId = this.tenantId();
 
     if (tenantId === null) return;
 
-    if (!window.confirm(
-      `Change membership of ${member.fullName} to ${status}?`
-    )) return;
+    const label = status === 'REMOVED' ? 'Remove member' : status === 'SUSPENDED' ? 'Suspend member' : 'Activate member';
+    const ok = await this.confirm.ask({
+      title: `${label}?`,
+      message: `${member.fullName} will be set to ${status.toLowerCase()} in this organization.`,
+      confirmLabel: label,
+      danger: status === 'REMOVED'
+    });
+    if (!ok) return;
 
     this.execute(
       this.userService.updateMembershipStatus(

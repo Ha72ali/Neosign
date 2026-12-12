@@ -1,51 +1,127 @@
-<div class="workspace-shell">
+<div class="workspace-shell" [class.workspace-shell--collapsed]="sidebarCollapsed()">
 
-  <aside class="sidebar">
+  <ns-toast-host />
+
+  <aside class="sidebar" [attr.aria-label]="'Workspace navigation'">
 
     <div class="brand">
-      <div class="logo">N</div>
-      <div>
+      <span class="logo" aria-hidden="true">N</span>
+      <div class="brand__text">
         <strong>NeoSign</strong>
-        <small>Tenant Workspace</small>
+        <small>Tenant workspace</small>
       </div>
     </div>
 
-    <nav aria-label="Workspace navigation">
+    <nav id="workspace-nav" aria-label="Workspace navigation">
 
-      <button
-        [class.active]="page() === 'dashboard'"
-        [disabled]="loading() || saving()"
-        (click)="openDashboard()">
-        Dashboard
-      </button>
+      <p class="nav__group">Work</p>
+      <ul class="nav">
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'dashboard'" [attr.aria-current]="page() === 'dashboard' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('dashboard')">
+              <ns-icon name="dashboard" /><span class="nav__label">Dashboard</span>
+            </button>
+          </li>
+          @if (selected()?.permissions?.includes('DOCUMENT_READ') || selected()?.permissions?.includes('SIGNING_REQUEST_CREATE')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'send'" [attr.aria-current]="page() === 'send' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('send')">
+              <ns-icon name="send" /><span class="nav__label">Send for signature</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('DOCUMENT_READ')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'documents'" [attr.aria-current]="page() === 'documents' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('documents')">
+              <ns-icon name="document" /><span class="nav__label">Documents</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'inbox'" [attr.aria-current]="page() === 'inbox' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('inbox')">
+              <ns-icon name="inbox" /><span class="nav__label">Inbox</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'sent'" [attr.aria-current]="page() === 'sent' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('sent')">
+              <ns-icon name="send" /><span class="nav__label">Sent</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'completed'" [attr.aria-current]="page() === 'completed' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('completed')">
+              <ns-icon name="shield" /><span class="nav__label">Completed</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('SIGNING_REQUEST_CREATE')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'contacts'" [attr.aria-current]="page() === 'contacts' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('contacts')">
+              <ns-icon name="users" /><span class="nav__label">Contacts</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'activity'" [attr.aria-current]="page() === 'activity' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('activity')">
+              <ns-icon name="clock" /><span class="nav__label">Activity</span>
+            </button>
+          </li>
+          }
+      </ul>
 
-      @if (canReadDepartments()) {
-        <button
-          [class.active]="page() === 'departments'"
-          [disabled]="loading() || saving()"
-          (click)="openDepartments()">
-          Departments
-        </button>
+      @if (canReadDepartments() || selected()?.permissions?.includes('WEBHOOK_READ') || selected()?.permissions?.includes('EMAIL_DELIVERY_READ')) {
+        <p class="nav__group">Settings</p>
+        <ul class="nav">
+          @if (canReadDepartments()) {
+            <li>
+              <button type="button" class="nav__item" [class.active]="page() === 'departments'"
+                      [attr.aria-current]="page() === 'departments' ? 'page' : null"
+                      [disabled]="loading() || saving()" (click)="openDepartments()">
+                <ns-icon name="users" /><span class="nav__label">Departments</span>
+              </button>
+            </li>
+          }
+          @if (selected()?.permissions?.includes('WEBHOOK_READ')) {
+            <li>
+              <button type="button" class="nav__item" [class.active]="page() === 'webhooks'"
+                      [attr.aria-current]="page() === 'webhooks' ? 'page' : null"
+                      [disabled]="loading() || saving()" (click)="page.set('webhooks')">
+                <ns-icon name="link" /><span class="nav__label">Webhooks</span>
+              </button>
+            </li>
+          }
+          @if (selected()?.permissions?.includes('EMAIL_DELIVERY_READ')) {
+            <li>
+              <button type="button" class="nav__item" [class.active]="page() === 'email'"
+                      [attr.aria-current]="page() === 'email' ? 'page' : null"
+                      [disabled]="loading() || saving()" (click)="page.set('email')">
+                <ns-icon name="mail" /><span class="nav__label">Email delivery</span>
+              </button>
+            </li>
+          }
+        </ul>
       }
 
-      @if (selected()?.permissions?.includes('DOCUMENT_READ')) {
-        <button [class.active]="page() === 'documents'" [disabled]="loading() || saving()" (click)="openDocuments()">Documents</button>
-      }
-
-      @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
-        <button [class.active]="page() === 'signing'" [disabled]="loading() || saving()" (click)="page.set('signing')">Signing Requests</button>
-      }
-
-      @if (selected()?.permissions?.includes('WEBHOOK_READ')) {
-        <button [class.active]="page() === 'webhooks'" [disabled]="loading() || saving()" (click)="page.set('webhooks')">Webhooks</button>
-      }
-      @if (selected()?.permissions?.includes('EMAIL_DELIVERY_READ')) {
-        <button [class.active]="page() === 'email'" [disabled]="loading() || saving()" (click)="page.set('email')">E-mail delivery</button>
-      }
       @if (auth.isPlatformAdmin()) {
-        <button (click)="openPlatformAdmin()">
-          Platform Administration
-        </button>
+        <p class="nav__group">Administration</p>
+        <ul class="nav">
+          <li>
+            <button type="button" class="nav__item" (click)="openPlatformAdmin()">
+              <ns-icon name="shield" /><span class="nav__label">Platform administration</span>
+            </button>
+          </li>
+        </ul>
       }
 
     </nav>
@@ -55,15 +131,34 @@
 
     <header class="topbar">
 
-      <strong>{{ selected()?.tenantName || 'Tenant Workspace' }}</strong>
+      <button type="button" class="icon-btn" aria-controls="workspace-nav"
+              [attr.aria-expanded]="!sidebarCollapsed()"
+              [attr.aria-label]="sidebarCollapsed() ? 'Expand navigation' : 'Collapse navigation'"
+              (click)="toggleSidebar()">
+        <ns-icon [name]="sidebarCollapsed() ? 'chevron-right' : 'chevron-left'" />
+      </button>
 
-      <div class="account">
-        <div>
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+          <li>{{ selected()?.tenantName || 'Workspace' }}</li>
+          <li aria-current="page">{{ pageTitle() }}</li>
+        </ol>
+      </nav>
+
+      <div class="topbar__end">
+        <button type="button" class="icon-btn" (click)="theme.toggle()"
+                [attr.aria-label]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'">
+          <ns-icon [name]="theme.isDark() ? 'sun' : 'moon'" />
+        </button>
+
+        <div class="account">
           <b>{{ auth.currentUser()?.fullName }}</b>
           <small>{{ auth.currentUser()?.email }}</small>
         </div>
 
-        <button (click)="logout()">Logout</button>
+        <button type="button" class="btn" (click)="logout()">
+          <ns-icon name="logout" /><span>Logout</span>
+        </button>
       </div>
 
     </header>
@@ -129,74 +224,17 @@
       @if (selected(); as workspace) {
 
         @if (page() === 'dashboard') {
-
-          <h1>Workspace Overview</h1>
-
-          <p>
-            Welcome, {{ auth.currentUser()?.fullName }}.
-            Manage your work at {{ workspace.tenantName }}.
-          </p>
-
-          <div class="cards">
-
-            <article class="panel">
-              <small>Organization</small>
-              <h2>{{ workspace.tenantName }}</h2>
-              <p>{{ workspace.tenantCode }}</p>
-            </article>
-
-            <article class="panel">
-              <small>Membership</small>
-              <h2>Active</h2>
-              <p>Authorized organization access</p>
-            </article>
-
-            <article class="panel">
-              <small>Assigned permissions</small>
-              <h2>{{ workspace.permissions.length }}</h2>
-              <p>Role-based access control</p>
-            </article>
-
-          </div>
-
-          <section class="panel">
-
-            <h2>Workspace Modules</h2>
-
-            <div class="cards">
-
-              @if (canReadDepartments()) {
-                <article class="module">
-                  <h3>Departments</h3>
-                  <p>Manage organizational departments.</p>
-                  <button (click)="openDepartments()">
-                    Open Departments
-                  </button>
-                </article>
-              }
-
-              @if (workspace.permissions.includes('DOCUMENT_READ')) {
-                <article class="module">
-                  <h3>Document Library</h3>
-                  <p>Upload and organize documents.</p>
-                  <button (click)="openDocuments()">Open Documents</button>
-                </article>
-              }
-
-              @if (workspace.permissions.includes('SIGNING_REQUEST_READ')) {
-                <article class="module">
-                  <h3>Signing Requests</h3>
-                  <p>Track document signing workflows.</p>
-                  <small>Upcoming</small>
-                </article>
-              }
-
-            </div>
-
-          </section>
-
-        } @else if (page() === 'signing' && workspace.permissions.includes('SIGNING_REQUEST_READ')) { <app-signing [workspace]="workspace" /> } @else if (page() === 'documents' && workspace.permissions.includes('DOCUMENT_READ')) {
-          <app-documents [workspace]="workspace" />
+          <app-dashboard [workspace]="workspace"
+                         (openDocuments)="openPage('documents')"
+                         (openSigning)="openPage('inbox')" />
+        } @else if (page() === 'send') {
+          <app-send-wizard [tenant]="workspace.tenantId" [permissions]="workspace.permissions"
+                           [initialDocument]="pendingDocument()" (completed)="openSentAfterSend($event)" />
+        } @else if (page() === 'documents' && workspace.permissions.includes('DOCUMENT_READ')) {
+          <app-documents [workspace]="workspace" (sendRequested)="openSendFor($event)" />
+        } @else if (hubView(); as hv) {
+          <app-signing-hub [tenant]="workspace.tenantId" [view]="hv"
+                           [userId]="auth.currentUser()?.userId ?? 0" (openSend)="openPage('send')" />
         } @else if (page() === 'webhooks' && workspace.permissions.includes('WEBHOOK_READ')) {
           <app-webhook-management [workspace]="workspace" />
         } @else if (page() === 'email' && workspace.permissions.includes('EMAIL_DELIVERY_READ')) {

@@ -1,10 +1,11 @@
 import { Component, Input, OnInit, inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { TenantWorkspace } from '../../core/models/workspace.model';
+import { ConfirmService } from '../../shared/ui/confirm.service';
 import {
   IntegrationsService,
   WebhookDelivery,
@@ -27,9 +28,17 @@ const EVENT_OPTIONS: { code: string; label: string }[] = [
 @Component({
   selector: 'app-webhook-management',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TitleCasePipe],
   templateUrl: './webhook-management.component.html',
-  styleUrl: './integrations.component.scss'
+  styles: [`
+    .wh-form { display: grid; gap: 0.85rem; }
+    .wh-form fieldset { border: 1px solid var(--ns-border); border-radius: var(--ns-radius); padding: 0.75rem; display: grid; gap: 0.5rem; }
+    .wh-form legend { font-size: 0.85rem; color: var(--ns-muted); padding: 0 0.3rem; }
+    .wh-check { display: flex; align-items: center; gap: 0.5rem; }
+    .wh-secret { display: grid; gap: 0.5rem; padding: 1rem; border-radius: var(--ns-radius); background: var(--ns-warning-soft, var(--ns-primary-soft)); border: 1px solid var(--ns-border); }
+    .wh-secret code { overflow-wrap: anywhere; font-size: 0.85rem; }
+    .wh-selected td { background: var(--ns-primary-soft); }
+  `]
 })
 export class WebhookManagementComponent implements OnInit {
 
@@ -37,6 +46,7 @@ export class WebhookManagementComponent implements OnInit {
 
   private readonly api = inject(IntegrationsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirm = inject(ConfirmService);
 
   readonly eventOptions = EVENT_OPTIONS;
 
@@ -123,8 +133,14 @@ export class WebhookManagementComponent implements OnInit {
       });
   }
 
-  rotate(sub: WebhookSubscription): void {
-    if (!confirm('Rotate the signing secret? The old secret stops working immediately.')) {
+  async rotate(sub: WebhookSubscription): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: 'Rotate signing secret?',
+      message: 'The current secret stops working immediately. Update your receiver with the new secret before its next delivery.',
+      confirmLabel: 'Rotate secret',
+      danger: true
+    });
+    if (!ok) {
       return;
     }
     this.busy.set(true);

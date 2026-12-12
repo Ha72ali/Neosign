@@ -1,325 +1,96 @@
-import { HttpClient } from '@angular/common/http';
-import { UserService } from '../../core/services/user.service';
-
 import {
   Component,
-  inject,
-  signal,
-  computed,
+  DestroyRef,
   OnInit,
-  DestroyRef
+  computed,
+  inject,
+  signal
 } from '@angular/core';
-
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { TenantService } from '../../core/services/tenant.service';
+import { UserService } from '../../core/services/user.service';
 import { TenantResponse } from '../../core/models/tenant.model';
 
 @Component({
   selector: 'app-platform-admin',
   standalone: true,
   imports: [RouterLink],
-
   template: `
-
-    <section class="dashboard">
-
-      <div class="page-heading">
-
+    <section class="page" aria-labelledby="platform-title">
+      <header class="page-header">
         <div>
-          <h1>Dashboard Overview</h1>
-
-          <p>
-            Welcome back, {{ currentUser()?.fullName }}.
-            Manage your NeoSign platform from here.
-          </p>
+          <h1 id="platform-title">Platform overview</h1>
+          <p>Welcome back, {{ currentUser()?.fullName }}. These figures are read live from the platform database.</p>
         </div>
-
-        <button
-          type="button"
-          class="refresh-button"
-          [disabled]="loading()"
-          (click)="loadStatistics()">
-
-          {{ loading() ? 'Refreshing...' : 'Refresh Statistics' }}
-
-        </button>
-
-      </div>
+        <div class="page-actions">
+          <button type="button" class="btn btn--ghost" [disabled]="loading()" (click)="loadStatistics()">
+            {{ loading() ? 'Refreshing…' : 'Refresh' }}
+          </button>
+        </div>
+      </header>
 
       @if (error()) {
-        <div class="error-message" role="alert">
-          {{ error() }}
-        </div>
+        <p class="notice notice--warning" role="alert">{{ error() }}</p>
       }
 
-      <div class="stats-grid" [attr.aria-busy]="loading()">
-
-        <article class="stat-card">
-
-          <span class="stat-label">Total Tenants</span>
-
-          <strong>
-            {{ loading() || !loaded() ? '—' : totalTenants() }}
-          </strong>
-
-          <small>
-            {{ loading() ? 'Loading...' :
-               loaded() ? 'Registered organizations' :
-               'Data unavailable' }}
-          </small>
-
+      <div class="kpi-grid" [attr.aria-busy]="loading()">
+        <article class="card kpi">
+          <span class="cell-sub">Tenants</span>
+          <strong class="kpi__value">{{ loading() || !loaded() ? '—' : totalTenants() }}</strong>
+          <span class="cell-sub">{{ loaded() ? 'Registered organizations' : 'Data unavailable' }}</span>
         </article>
 
-        <article class="stat-card">
-
-          <span class="stat-label">Active Tenants</span>
-
-          <strong>
-            {{ loading() || !loaded() ? '—' : activeTenants() }}
-          </strong>
-
-          <small>
-            {{ loading() ? 'Loading...' :
-               loaded() ? 'Active organizations' :
-               'Data unavailable' }}
-          </small>
-
+        <article class="card kpi">
+          <span class="cell-sub">Active tenants</span>
+          <strong class="kpi__value">{{ loading() || !loaded() ? '—' : activeTenants() }}</strong>
+          <span class="cell-sub">{{ loaded() ? 'Currently active' : 'Data unavailable' }}</span>
         </article>
 
-        <article class="stat-card">
-
-          <span class="stat-label">Total Users</span>
-          <strong>
-            {{ usersLoading() ? '...' : (totalUsers() ?? '-') }}
-          </strong>
-          <small>
-            {{ usersLoading() ? 'Loading...' :
-               usersError() ? 'Data unavailable' :
-               'Registered users' }}
-          </small>
+        <article class="card kpi">
+          <span class="cell-sub">Users</span>
+          <strong class="kpi__value">{{ usersLoading() ? '…' : (totalUsers() ?? '—') }}</strong>
+          <span class="cell-sub">{{ usersError() ? 'Data unavailable' : 'Registered accounts' }}</span>
         </article>
 
-        <article class="stat-card">
-
-          <span class="stat-label">Documents</span>
-          <strong>{{documentCount() ?? '-'}}</strong>
-          <small>All document records</small>
-
+        <article class="card kpi">
+          <span class="cell-sub">Documents</span>
+          <strong class="kpi__value">{{ documentCount() ?? '—' }}</strong>
+          <span class="cell-sub">Document records across tenants</span>
         </article>
-
       </div>
 
-      <section class="panel">
-
-        <h2>Platform Management</h2>
-
-        <p>
-          Manage organizations, users, access permissions
-          and document signing operations.
-        </p>
-
+      <section class="card" aria-labelledby="modules-title">
+        <h2 id="modules-title" class="card__title">Administration</h2>
         <div class="module-grid">
-
-          <div class="module-card">
-
-            <h3>Tenant Management</h3>
-
-            <p>Create and manage organizations.</p>
-
-            <a
-              class="module-link"
-              routerLink="/platform-admin/tenants">
-
-              Manage Tenants &rarr;
-
-            </a>
-
-          </div>
-
-          <div class="module-card">
-            <h3>User Management</h3>
-            <p>Manage platform and organization users.</p> <a class="module-link" routerLink="/platform-admin/users">Manage Users &rarr;</a>
-          </div>
-
-          <div class="module-card">
-            <h3>Roles & Permissions</h3>
-            <p>Manage role-based access control.</p> <a class="module-link" routerLink="/platform-admin/roles">Manage Roles &rarr;</a>
-          </div>
-
-          <div class="module-card">
-            <h3>Audit Logs</h3>
-            <p>Monitor platform activities.</p>
-            <span>Coming soon</span>
-          </div>
-
+          <a class="card module" routerLink="/platform-admin/tenants">
+            <strong>Tenants</strong>
+            <span class="cell-sub">Create and manage organizations, their status and their administrators.</span>
+          </a>
+          <a class="card module" routerLink="/platform-admin/users">
+            <strong>Users</strong>
+            <span class="cell-sub">Find platform and organization users and manage their access.</span>
+          </a>
+          <a class="card module" routerLink="/platform-admin/roles">
+            <strong>Roles and permissions</strong>
+            <span class="cell-sub">Review role-based access control and the permissions each role grants.</span>
+          </a>
         </div>
-
       </section>
-
     </section>
-
   `,
-
   styles: [`
-
-    :host {
-      display: block;
-    }
-
-    .page-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 16px;
-      margin-bottom: 28px;
-    }
-
-    h1 {
-      margin: 0 0 10px;
-      font-size: 28px;
-      color: #102a43;
-    }
-
-    p {
-      color: #64748b;
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .refresh-button {
-      padding: 12px 18px;
-      background: #102a43;
-      color: white;
-      border: none;
-      border-radius: 7px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .refresh-button:hover:not(:disabled) {
-      background: #163d65;
-    }
-
-    .refresh-button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .error-message {
-      padding: 14px 18px;
-      margin-bottom: 20px;
-      background: #fef2f2;
-      color: #b91c1c;
-      border: 1px solid #fecaca;
-      border-radius: 8px;
-      font-size: 14px;
-    }
-
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 18px;
-      margin-bottom: 28px;
-    }
-
-    .stat-card {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      padding: 22px;
-      background: white;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      box-shadow: 0 2px 6px #102a4305;
-    }
-
-    .stat-label {
-      font-size: 14px;
-      color: #64748b;
-      font-weight: 600;
-    }
-
-    .stat-card strong {
-      font-size: 32px;
-      color: #102a43;
-    }
-
-    .stat-card small {
-      color: #64748b;
-      font-size: 12px;
-    }
-
-    .panel {
-      background: white;
-      padding: 24px;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-    }
-
-    h2 {
-      font-size: 20px;
-      margin-top: 0;
-    }
-
-    .module-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
-      margin-top: 24px;
-    }
-
-    .module-card {
-      padding: 20px;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      background: #f8fafc;
-    }
-
-    .module-card h3 {
-      margin-top: 0;
-      font-size: 16px;
-    }
-
-    .module-card span {
-      display: inline-block;
-      margin-top: 8px;
-      font-size: 12px;
-      color: #64748b;
-    }
-
-    .module-link {
-      display: inline-block;
-      margin-top: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #2563eb;
-      text-decoration: none;
-    }
-
-    .module-link:hover {
-      text-decoration: underline;
-    }
-
-    @media (max-width: 1100px) {
-      .stats-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 600px) {
-      .stats-grid,
-      .module-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; }
+    .kpi { display: grid; gap: 0.3rem; }
+    .kpi__value { font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--ns-text); }
+    .module-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; }
+    .module { display: grid; gap: 0.4rem; text-decoration: none; color: var(--ns-text); transition: border-color 0.15s; }
+    .module:hover { border-color: var(--ns-primary); }
+    .module:focus-visible { outline: 3px solid var(--ns-focus, var(--ns-primary)); outline-offset: 2px; }
   `]
 })
 export class PlatformAdminComponent implements OnInit {
@@ -327,43 +98,38 @@ export class PlatformAdminComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly tenantService = inject(TenantService);
   private readonly userService = inject(UserService);
-
   private readonly http = inject(HttpClient);
-  readonly documentCount = signal<number|null>(null);
-  readonly totalUsers = signal<number | null>(null);
-  readonly usersLoading = signal(false);
-  readonly usersError = signal(false);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly currentUser = this.authService.currentUser;
+
+  readonly documentCount = signal<number | null>(null);
+  readonly totalUsers = signal<number | null>(null);
+  readonly usersLoading = signal(false);
+  readonly usersError = signal(false);
 
   readonly tenants = signal<TenantResponse[]>([]);
   readonly loading = signal(false);
   readonly loaded = signal(false);
   readonly error = signal('');
 
-  readonly totalTenants = computed(
-    () => this.tenants().length
-  );
-
-  readonly activeTenants = computed(
-    () => this.tenants().filter(
-      tenant => tenant.status === 'ACTIVE'
-    ).length
-  );
+  readonly totalTenants = computed(() => this.tenants().length);
+  readonly activeTenants = computed(() => this.tenants().filter(t => t.status === 'ACTIVE').length);
 
   ngOnInit(): void {
     this.loadStatistics();
   }
 
   loadStatistics(): void {
-
     if (this.loading()) {
       return;
     }
 
     this.documentCount.set(null);
-    this.http.get<{count:number}>('/api/v1/platform/document-count').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:r=>this.documentCount.set(r.count),error:()=>this.documentCount.set(null)});
+    this.http.get<{ count: number }>('/api/v1/platform/document-count')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: r => this.documentCount.set(r.count), error: () => this.documentCount.set(null) });
+
     this.loadUserStatistics();
     this.loading.set(true);
     this.loaded.set(false);
@@ -375,56 +141,31 @@ export class PlatformAdminComponent implements OnInit {
         finalize(() => this.loading.set(false))
       )
       .subscribe({
-
-        next: (tenants) => {
-
+        next: tenants => {
           this.tenants.set(tenants);
           this.loaded.set(true);
-
         },
-
         error: (err: HttpErrorResponse) => {
-
           this.tenants.set([]);
           this.loaded.set(false);
-
-          switch (err.status) {
-
-            case 401:
-              this.error.set(
-                'Your session has expired. Please sign in again.'
-              );
-              break;
-
-            case 403:
-              this.error.set(
-                'You do not have permission to view platform statistics.'
-              );
-              break;
-
-            case 0:
-              this.error.set(
-                'Unable to connect to the backend server.'
-              );
-              break;
-
-            default:
-              this.error.set(
-                'Unable to load dashboard statistics. Please try again.'
-              );
-
-          }
-
+          this.error.set(this.messageFor(err.status));
         }
-
       });
-
   }
 
+  private messageFor(status: number): string {
+    switch (status) {
+      case 401: return 'Your session has expired. Please sign in again.';
+      case 403: return 'You do not have permission to view platform statistics.';
+      case 0: return 'Unable to connect to the backend server.';
+      default: return 'Unable to load dashboard statistics. Please try again.';
+    }
+  }
 
   private loadUserStatistics(): void {
-
-    if (this.usersLoading()) return;
+    if (this.usersLoading()) {
+      return;
+    }
 
     this.usersLoading.set(true);
     this.usersError.set(false);
@@ -436,9 +177,7 @@ export class PlatformAdminComponent implements OnInit {
         finalize(() => this.usersLoading.set(false))
       )
       .subscribe({
-        next: result => {
-          this.totalUsers.set(result.totalElements);
-        },
+        next: result => this.totalUsers.set(result.totalElements),
         error: () => {
           this.totalUsers.set(null);
           this.usersError.set(true);

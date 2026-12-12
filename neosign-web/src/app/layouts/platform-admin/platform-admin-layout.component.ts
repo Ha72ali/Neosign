@@ -13,6 +13,7 @@ import {
 } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { IconComponent } from '../../shared/ui/icon.component';
 
 @Component({
   selector: 'app-platform-admin-layout',
@@ -20,7 +21,8 @@ import { AuthService } from '../../core/auth/auth.service';
   imports: [
     RouterOutlet,
     RouterLink,
-    RouterLinkActive
+    RouterLinkActive,
+    IconComponent
   ],
   templateUrl: './platform-admin-layout.component.html',
   styleUrl: './platform-admin-layout.component.scss'

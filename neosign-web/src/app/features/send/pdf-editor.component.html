@@ -1,0 +1,192 @@
+<section class="editor" aria-label="Field placement editor" (keydown)="onKey($event)">
+
+  @if (loading()) {
+    <div class="skeleton editor__loading" role="status" aria-live="polite">
+      <span class="visually-hidden">Loading document</span>
+      <div class="skeleton__line"></div>
+      <div class="skeleton__line"></div>
+      <div class="skeleton__line" style="width: 60%"></div>
+    </div>
+  }
+
+  @if (error()) {
+    <p class="field-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (ready()) {
+    <div class="editor__toolbar" role="toolbar" aria-label="Editor tools">
+      <div class="editor__group" aria-label="Page">
+        <button type="button" class="btn btn--ghost btn--small btn--icon" (click)="goTo(currentPage() - 1)"
+                [disabled]="currentPage() <= 1 || rendering()" aria-label="Previous page">
+          <ns-icon name="chevron-left" />
+        </button>
+        <span class="editor__page-count" aria-live="polite">Page {{ currentPage() }} of {{ pageCount() }}</span>
+        <button type="button" class="btn btn--ghost btn--small btn--icon" (click)="goTo(currentPage() + 1)"
+                [disabled]="currentPage() >= pageCount() || rendering()" aria-label="Next page">
+          <ns-icon name="chevron-right" />
+        </button>
+      </div>
+
+      <div class="editor__group" aria-label="Zoom">
+        <button type="button" class="btn btn--ghost btn--small btn--icon" (click)="setZoom(zoom() - 0.25)"
+                [disabled]="zoom() <= minZoom || rendering()" aria-label="Zoom out">
+          <ns-icon name="zoom-out" />
+        </button>
+        <span class="editor__zoom" aria-live="polite">{{ zoomLabel() }}</span>
+        <button type="button" class="btn btn--ghost btn--small btn--icon" (click)="setZoom(zoom() + 0.25)"
+                [disabled]="zoom() >= maxZoom || rendering()" aria-label="Zoom in">
+          <ns-icon name="zoom-in" />
+        </button>
+        <button type="button" class="btn btn--ghost btn--small" (click)="fitWidth(stage)" [disabled]="rendering()">Fit width</button>
+      </div>
+
+      <div class="editor__group" aria-label="History">
+        <button type="button" class="btn btn--ghost btn--small btn--icon" (click)="undo()"
+                [disabled]="undoCount() === 0" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)">
+          <ns-icon name="undo" />
+        </button>
+        <button type="button" class="btn btn--ghost btn--small btn--icon" (click)="redo()"
+                [disabled]="redoCount() === 0" aria-label="Redo (Ctrl+Y)" title="Redo (Ctrl+Y)">
+          <ns-icon name="redo" />
+        </button>
+      </div>
+
+      <div class="toolbar__spacer"></div>
+
+      <button type="button" class="btn" (click)="save()" [disabled]="saving() || rendering() || !dirty()">
+        {{ saving() ? 'Saving…' : (dirty() ? 'Save placement' : 'Saved') }}
+      </button>
+    </div>
+
+    <div class="editor__palette">
+      <div class="editor__field-group" role="radiogroup" aria-label="Recipient for new fields">
+        @for (r of signers(); track r.id) {
+          <button type="button" class="chip" role="radio" [attr.aria-checked]="activeRecipientId() === r.id"
+                  [class.chip--active]="activeRecipientId() === r.id" (click)="setActiveRecipient(r.id)">
+            <span class="chip__dot" [style.background]="colorOf(r.id)" aria-hidden="true"></span>{{ r.name }}
+          </button>
+        } @empty {
+          <span class="field-hint">Add at least one recipient who signs to place fields.</span>
+        }
+      </div>
+      <label class="editor__type">
+        <span class="visually-hidden">Field type for new fields</span>
+        <select class="select" [ngModel]="activeType()" (ngModelChange)="setActiveType($event)">
+          @for (t of fieldTypes; track t) {
+            <option [ngValue]="t">{{ t.replace('_', ' ') | titlecase }}</option>
+          }
+        </select>
+      </label>
+      <p class="field-hint editor__hint">Click the page to place a field. Drag to move, drag the corner to resize. Arrow keys nudge the selected field.</p>
+    </div>
+
+    @if (notice()) {
+      <p class="notice notice--success" role="status">{{ notice() }}</p>
+    }
+
+    <div class="editor__body">
+      <aside class="editor__thumbs" aria-label="Page thumbnails">
+        @for (src of thumbnails(); track $index) {
+          <button type="button" class="thumb" [class.thumb--active]="currentPage() === $index + 1"
+                  [attr.aria-label]="'Go to page ' + ($index + 1)" [attr.aria-current]="currentPage() === $index + 1 ? 'page' : null"
+                  (click)="goTo($index + 1)">
+            <img [src]="src" alt="" />
+            <span>{{ $index + 1 }}</span>
+          </button>
+        }
+        @if (thumbnails().length < pageCount()) {
+          <p class="field-hint">Thumbnails: {{ thumbnails().length }} of {{ pageCount() }}</p>
+        }
+      </aside>
+
+      <div class="editor__stage" #stage>
+        <div class="editor__sheet" [style.width.px]="pageWidth()" [style.height.px]="pageHeight()">
+          <canvas #canvas class="editor__canvas" aria-label="Current page"></canvas>
+          <div #overlay class="editor__overlay" [class.editor__overlay--place]="canPlace()"
+               [style.width.px]="pageWidth()" [style.height.px]="pageHeight()"
+               (click)="onOverlayClick($event)">
+            @for (f of pageFields(); track f.id) {
+              <div class="field-box" role="button" tabindex="0"
+                   [class.field-box--selected]="selectedId() === f.id"
+                   [style.left.%]="f.x * 100" [style.top.%]="f.y * 100"
+                   [style.width.%]="f.width * 100" [style.height.%]="f.height * 100"
+                   [style.border-color]="colorOf(f.recipientId)"
+                   [attr.aria-label]="labelOf(f) + ' on page ' + f.page"
+                   (pointerdown)="startDrag($event, f, 'move')" (click)="$event.stopPropagation(); select(f.id)"
+                   (keydown.enter)="select(f.id)">
+                <span class="field-box__label">{{ labelOf(f) }}</span>
+                <span class="field-box__handle" aria-hidden="true" (pointerdown)="startDrag($event, f, 'resize')"></span>
+              </div>
+            }
+          </div>
+        </div>
+        @if (rendering()) {
+          <div class="editor__busy" role="status" aria-live="polite">Drawing page…</div>
+        }
+      </div>
+
+      <aside class="editor__inspector" aria-label="Fields on this document">
+        <h3 class="card__title">Fields ({{ fields().length }})</h3>
+
+        @if (selected(); as f) {
+          <div class="inspector">
+            <p class="inspector__title">Selected field · page {{ f.page }}</p>
+            <label class="field">Type
+              <select class="select" [ngModel]="f.type" (ngModelChange)="changeType(f.id, $event)">
+                @for (t of fieldTypes; track t) {
+                  <option [ngValue]="t">{{ t.replace('_', ' ') | titlecase }}</option>
+                }
+              </select>
+            </label>
+            <label class="field">Recipient
+              <select class="select" [ngModel]="f.recipientId" (ngModelChange)="changeRecipient(f.id, $event)">
+                @for (r of recipientList(); track r.id) {
+                  <option [ngValue]="r.id">{{ r.name }}{{ actions()[r.id] === 'APPROVE' ? ' (approver)' : '' }}</option>
+                }
+              </select>
+            </label>
+            <div class="inspector__coords">
+              <label class="field">Left %<input type="number" step="0.1" min="0" max="100" [ngModel]="round(f.x * 100)" (change)="setCoordinate(f.id, 'x', +$any($event.target).value)" /></label>
+              <label class="field">Top %<input type="number" step="0.1" min="0" max="100" [ngModel]="round(f.y * 100)" (change)="setCoordinate(f.id, 'y', +$any($event.target).value)" /></label>
+              <label class="field">Width %<input type="number" step="0.1" min="1" max="100" [ngModel]="round(f.width * 100)" (change)="setCoordinate(f.id, 'width', +$any($event.target).value)" /></label>
+              <label class="field">Height %<input type="number" step="0.1" min="1" max="100" [ngModel]="round(f.height * 100)" (change)="setCoordinate(f.id, 'height', +$any($event.target).value)" /></label>
+            </div>
+            <label class="inspector__check">
+              <input type="checkbox" [checked]="f.required" (change)="toggleRequired(f.id)" /> Required
+            </label>
+            <button type="button" class="btn btn--danger btn--small" (click)="remove(f.id)">Delete field</button>
+          </div>
+        } @else {
+          <p class="field-hint">Select a field on the page to edit its type, recipient and exact position.</p>
+        }
+
+        <h4 class="inspector__heading">All fields</h4>
+        <ul class="field-list">
+          @for (f of fields(); track f.id) {
+            <li>
+              <button type="button" class="field-list__item" [class.field-list__item--active]="selectedId() === f.id"
+                      (click)="goTo(f.page); select(f.id)">
+                <span class="chip__dot" [style.background]="colorOf(f.recipientId)" aria-hidden="true"></span>
+                <span>{{ f.type.replace('_', ' ') | titlecase }} · p.{{ f.page }}</span>
+                <span class="cell-sub">{{ nameOf(f.recipientId) }}</span>
+              </button>
+            </li>
+          } @empty {
+            <li class="field-hint">No fields yet.</li>
+          }
+        </ul>
+
+        @if (problems().length) {
+          <div class="notice notice--warning editor__problems" role="status">
+            <strong>Before you continue:</strong>
+            <ul>
+              @for (p of problems(); track $index) {
+                <li>{{ p }}</li>
+              }
+            </ul>
+          </div>
+        }
+      </aside>
+    </div>
+  }
+</section>

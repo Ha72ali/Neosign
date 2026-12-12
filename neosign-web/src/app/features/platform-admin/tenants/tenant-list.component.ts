@@ -8,8 +8,7 @@ import {
   DestroyRef
 } from '@angular/core';
 
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -21,13 +20,8 @@ import { CreateTenantComponent } from './create-tenant.component';
 @Component({
   selector: 'app-tenant-list',
   standalone: true,
- imports: [
-  CommonModule,
-  FormsModule,
-  CreateTenantComponent
-],
-  templateUrl: './tenant-list.component.html',
-  styleUrl: './tenant-list.component.scss'
+ imports: [DatePipe, TitleCasePipe, CreateTenantComponent],
+  templateUrl: './tenant-list.component.html'
 })
 export class TenantListComponent implements OnInit {
 
