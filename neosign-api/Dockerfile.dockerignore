@@ -1,0 +1,12 @@
+*
+!pom.xml
+!src/
+!src/**
+
+**/.env
+**/.env.*
+**/*.log
+**/*.pem
+**/*.key
+**/*.bak
+**/*.backup-*
