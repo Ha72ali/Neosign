@@ -68,6 +68,14 @@ export class TaskReviewComponent implements OnInit {
 
   readonly pageFields = computed(() => this.fields().filter(f => f.page === this.page()));
   readonly signing = computed(() => this.action() === 'SIGN');
+  readonly invalidPhotos = signal(new Set<string>());
+  setPhotoInvalid(id: string, invalid: boolean): void {
+    const ids = new Set(this.invalidPhotos());
+    if (invalid) ids.add(id);
+    else ids.delete(id);
+    this.invalidPhotos.set(ids);
+  }
+
   readonly missing = computed(() => this.fields()
     .filter(f => f.required)
     .filter(f => {
@@ -75,7 +83,7 @@ export class TaskReviewComponent implements OnInit {
       return f.type === 'CHECKBOX' ? v !== 'true' : v === '';
     }));
   readonly canSubmit = computed(() => this.signing()
-    ? this.consent() && this.missing().length === 0 && !this.busy()
+    ? this.consent() && !this.invalidPhotos().size && this.missing().length === 0 && !this.busy()
     : !this.busy());
 
   ngOnInit(): void {
