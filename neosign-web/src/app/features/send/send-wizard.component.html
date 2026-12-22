@@ -1,0 +1,335 @@
+<section class="wizard" aria-labelledby="wizard-title">
+  <header class="page-header">
+    <div>
+      <h1 id="wizard-title">Send for signature</h1>
+      <p>Upload or choose a PDF, add recipients, place fields, then send.</p>
+    </div>
+    @if (step() < 5 && (document() || requestId() !== null)) {
+      <button type="button" class="btn btn--ghost" (click)="discardRequest()" [disabled]="busy()">Discard request</button>
+    }
+  </header>
+
+  @if (!canSign() || !canManageDocuments()) {
+    <p class="field-error" role="alert">Your role does not allow sending documents for signature. Ask an administrator for the Document manage and Signing request create permissions.</p>
+  }
+
+  @if (resumeInfo(); as r) {
+    <div class="notice" role="status">
+      <span>You have an unfinished request for <strong>{{ r.document.title }}</strong>.</span>
+      <span class="wizard__inline">
+        <button type="button" class="btn btn--small" (click)="resume()">Resume</button>
+        <button type="button" class="btn btn--ghost btn--small" (click)="discardStored()">Start new</button>
+      </span>
+    </div>
+  }
+
+  @if (step() < 5) {
+    <ol class="steps" aria-label="Progress">
+      @for (label of steps; track label; let i = $index) {
+        <li [attr.aria-current]="step() === i + 1 ? 'step' : null" [class.done]="step() > i + 1">
+          <button
+    type="button"
+    class="wizard-step-button"
+    [disabled]="!canNavigateStep(i + 1)"
+    (click)="navigateStep(i + 1)">
+    <span aria-hidden="true">{{ i + 1 }}</span>
+    {{ label }}
+  </button>
+        </li>
+      }
+    </ol>
+  }
+
+  @if (error()) {
+    <p class="field-error" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice notice--success" role="status">{{ notice() }}</p>
+  }
+
+  <!-- Step 1: document -->
+  @if (step() === 1) {
+    <section class="card wizard__panel" aria-labelledby="step-1">
+      <h2 id="step-1" class="card__title">1. Choose the document</h2>
+
+      @if (document(); as doc) {
+        <div class="wizard__chosen">
+          <ns-icon name="document" />
+          <div>
+            <p class="cell-title">{{ doc.title }}</p>
+            <p class="cell-sub">Version {{ doc.current_version }}</p>
+          </div>
+          <button type="button" class="btn btn--ghost btn--small" (click)="document.set(null)">Change</button>
+        </div>
+        <div class="wizard__actions">
+          <button type="button" class="btn" (click)="continueToRecipients()" [disabled]="busy() || !canSign()">Continue</button>
+        </div>
+      } @else {
+        <div class="wizard__tabs" role="tablist" aria-label="Document source">
+          <button type="button" role="tab" class="wizard__tab" [attr.aria-selected]="sourceMode() === 'upload'"
+                  (click)="setSource('upload')">Upload new PDF</button>
+          <button type="button" role="tab" class="wizard__tab" [attr.aria-selected]="sourceMode() === 'existing'"
+                  (click)="setSource('existing')">Use existing document</button>
+        </div>
+
+        @if (sourceMode() === 'upload') {
+          <ns-file-drop title="Drop a PDF here or choose a file" (fileSelected)="onFileSelected($event)"
+                        [disabled]="busy() || !canManageDocuments()" />
+          @if (uploadFile(); as f) {
+            <p class="notice">Selected: {{ f.name }}</p>
+          }
+          <div class="grid-2">
+            <label class="field">Document title (required)
+              <input class="input" type="text" maxlength="200" [ngModel]="uploadTitle()" (ngModelChange)="uploadTitle.set($event)" />
+            </label>
+            <label class="field">Description (optional)
+              <input class="input" type="text" maxlength="500" [ngModel]="uploadDescription()" (ngModelChange)="uploadDescription.set($event)" />
+            </label>
+            @if (canReadDepartments() && departments().length) {
+              <label class="field">Department (optional)
+                <select class="select" [ngModel]="departmentId()" (ngModelChange)="departmentId.set($event)">
+                  <option [ngValue]="null">No department</option>
+                  @for (d of departments(); track d.id) {
+                    <option [ngValue]="d.id">{{ d.departmentName }}</option>
+                  }
+                </select>
+              </label>
+            }
+          </div>
+          <div class="wizard__actions">
+            <button type="button" class="btn" (click)="uploadAndContinue()" [disabled]="busy() || !uploadFile() || !canManageDocuments()">
+              {{ busy() ? 'Uploading…' : 'Upload and continue' }}
+            </button>
+          </div>
+        } @else {
+          <div class="toolbar">
+            <label class="field wizard__search">Search documents
+              <input class="input" type="search" [ngModel]="docSearch()" (ngModelChange)="docSearch.set($event)"
+                     (keydown.enter)="searchDocuments()" />
+            </label>
+            <button type="button" class="btn btn--ghost" (click)="searchDocuments()" [disabled]="busy()">Search</button>
+          </div>
+          @if (existingDocs().length) {
+            <ul class="pick-list" role="radiogroup" aria-label="Documents">
+              @for (d of existingDocs(); track d.id) {
+                <li>
+                  <label class="pick">
+                    <input type="radio" name="existing-doc" [value]="d.id" [checked]="selectedExistingId() === d.id"
+                           (change)="selectedExistingId.set(d.id)" />
+                    <span class="cell-title">{{ d.title }}</span>
+                    <span class="cell-sub">Version {{ d.current_version }}</span>
+                  </label>
+                </li>
+              }
+            </ul>
+            <div class="wizard__actions">
+              <button type="button" class="btn" (click)="useExisting()" [disabled]="busy() || selectedExistingId() === null">Use this document</button>
+            </div>
+          } @else {
+            <div class="empty">
+              <h3>No active documents</h3>
+              <p>Upload a PDF first, or adjust the search.</p>
+            </div>
+          }
+        }
+      }
+    </section>
+  }
+
+  <!-- Step 2: recipients -->
+  @if (step() === 2) {
+    <section class="card wizard__panel" aria-labelledby="step-2">
+      <h2 id="step-2" class="card__title">2. Add recipients</h2>
+      <p class="field-hint">Recipients with an account sign inside NeoSign. Other addresses receive a private secure link by email (or a link you share yourself when email is not configured).</p>
+
+      <form class="grid-2 wizard__add" (ngSubmit)="addRecipient()">
+        <label class="field">Name
+          <input class="input" type="text" maxlength="150" autocomplete="off" [ngModel]="newName()" name="rname" (ngModelChange)="newName.set($event)" />
+        </label>
+        <label class="field">Email
+          <input class="input" type="email" maxlength="254" autocomplete="off" list="contact-list" [ngModel]="newEmail()" name="remail"
+                 (ngModelChange)="onNewEmailInput($event)" />
+        </label>
+        <datalist id="contact-list">
+          @for (c of filteredContacts(); track c.email) {
+            <option [value]="c.email">{{ c.name || c.email }}</option>
+          }
+        </datalist>
+        <div class="wizard__actions">
+          <button type="submit" class="btn btn--ghost">Add recipient</button>
+        </div>
+      </form>
+
+      @if (recipients().length) {
+        <fieldset class="wizard__mode">
+          <legend>Signing order</legend>
+          <label><input type="radio" name="mode" [checked]="mode() === 'sequential'" (change)="setMode('sequential')" /> Sequential: each recipient signs after the previous one</label>
+          <label><input type="radio" name="mode" [checked]="mode() === 'parallel'" (change)="setMode('parallel')" /> Parallel: everyone can sign at the same time</label>
+        </fieldset>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Recipient</th>
+                <th scope="col">Delivery</th>
+                <th scope="col">Action</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of recipients(); track r.id; let i = $index) {
+                <tr>
+                  <td>{{ mode() === 'parallel' ? '1' : i + 1 }}</td>
+                  <td>
+                    <div class="cell-title">{{ r.name }}</div>
+                    <div class="cell-sub">{{ r.email }}</div>
+                  </td>
+                  <td><span class="badge" [class.badge--primary]="r.member">{{ r.member ? 'NeoSign account' : 'Secure link' }}</span></td>
+                  <td>
+                    <label class="visually-hidden" [attr.for]="'action-' + r.id">Action for {{ r.name }}</label>
+                    <select class="select" [id]="'action-' + r.id" [ngModel]="r.action" (ngModelChange)="setAction(r, $event)">
+                      <option value="SIGN">Sign</option>
+                      <option value="APPROVE">Approve (no fields)</option>
+                    </select>
+                  </td>
+                  <td class="num">
+                    <span class="wizard__row-actions">
+                      @if (mode() === 'sequential') {
+                        <button type="button" class="btn btn--ghost btn--small btn--icon" (click)="move(i, -1)" [disabled]="i === 0" [attr.aria-label]="'Move ' + r.name + ' up'">
+                          <ns-icon name="arrow-up" />
+                        </button>
+                        <button type="button" class="btn btn--ghost btn--small btn--icon" (click)="move(i, 1)" [disabled]="i === recipients().length - 1" [attr.aria-label]="'Move ' + r.name + ' down'">
+                          <ns-icon name="arrow-down" />
+                        </button>
+                      }
+                      <button type="button" class="btn btn--ghost btn--small btn--icon" (click)="removeRecipient(r)" [attr.aria-label]="'Remove ' + r.name">
+                        <ns-icon name="trash" />
+                      </button>
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="field-hint">Approvers do not place fields. Any fields already placed for an approver are removed when you continue.</p>
+      } @else {
+        <div class="empty">
+          <h3>No recipients yet</h3>
+          <p>Add at least one person who needs to sign or approve this document.</p>
+        </div>
+      }
+
+      <div class="wizard__actions">
+        <button type="button" class="btn btn--ghost" (click)="back()" [disabled]="busy()">Back</button>
+        <button type="button" class="btn" (click)="continueFromRecipients()" [disabled]="busy() || !recipients().length">Save and continue</button>
+      </div>
+    </section>
+  }
+
+  <!-- Step 3: fields -->
+  @if (step() === 3 && document(); as doc) {
+    <section class="card wizard__panel" aria-labelledby="step-3">
+      <h2 id="step-3" class="card__title">3. Place signature fields</h2>
+      <app-pdf-editor [tenant]="tenant()" [documentId]="doc.id" [version]="doc.current_version" [actions]="actions()"
+                      (dirtyChange)="onEditorDirty($event)" />
+      <div class="wizard__actions">
+        <button type="button" class="btn btn--ghost" (click)="back()" [disabled]="busy()">Back</button>
+        <button type="button" class="btn" (click)="continueFromFields()" [disabled]="busy()">Save placement and review</button>
+      </div>
+    </section>
+  }
+
+  <!-- Step 4: review and send -->
+  @if (step() === 4) {
+    <section class="card wizard__panel" aria-labelledby="step-4">
+      <h2 id="step-4" class="card__title">4. Review and send</h2>
+
+      <div class="grid-2">
+        <label class="field">Request title (required)
+          <input class="input" type="text" maxlength="200" [ngModel]="requestTitle()" (ngModelChange)="requestTitle.set($event)" [disabled]="requestId() !== null" />
+        </label>
+        <div class="field">
+          <span>Document</span>
+          <span class="cell-title">{{ document()?.title }}</span>
+          <span class="cell-sub">Version {{ document()?.current_version }}</span>
+        </div>
+      </div>
+
+      <h3 class="card__title">Routing</h3>
+      <ol class="route">
+        @for (group of sequenceGroups(); track $index; let g = $index) {
+          <li>
+            <span class="badge">Step {{ g + 1 }}</span>
+            @for (r of group; track r.id) {
+              <span class="route__person">
+                <strong>{{ r.name }}</strong>
+                <span class="cell-sub">{{ r.action === 'SIGN' ? 'Signs' : 'Approves' }} · {{ fieldCounts()[r.id] ?? 0 }} field(s) · {{ r.member ? 'NeoSign account' : 'Secure link' }}</span>
+              </span>
+            }
+          </li>
+        }
+      </ol>
+
+      @if (hasGuests()) {
+        @if (emailEnabled() === false) {
+          <p class="notice notice--warning" role="status">Email delivery is not configured on this server. Secure links for external recipients will be shown to you after sending so you can share them privately.</p>
+        } @else if (emailEnabled() === true) {
+          <p class="notice" role="status">External recipients receive an invitation email when their turn starts. You can check its delivery status under Settings &gt; Email delivery.</p>
+        }
+      }
+
+      <label class="wizard__confirm">
+        <input type="checkbox" [checked]="confirmed()" (change)="confirmed.set($any($event.target).checked)" />
+        I have reviewed the document, the recipients and the signing order.
+      </label>
+
+      @if (sendFailed() && requestId() !== null) {
+        <p class="field-hint">Your draft is kept. You can retry sending without re-entering anything.</p>
+      }
+
+      <div class="wizard__actions">
+        <button type="button" class="btn btn--ghost" (click)="back()" [disabled]="busy() || requestId() !== null">Back</button>
+        <button type="button" class="btn" (click)="send()" [disabled]="!canSend() || !canSign()">
+          {{ busy() ? 'Sending…' : (requestId() !== null ? 'Send request' : 'Create and send') }}
+        </button>
+      </div>
+    </section>
+  }
+
+  <!-- Result -->
+  @if (step() === 5) {
+    <section class="card wizard__panel wizard__result" aria-labelledby="step-5" role="status">
+      <ns-icon name="circle-check" />
+      <h2 id="step-5" class="card__title">Request sent</h2>
+      <p>The first recipients have been notified. Track progress in Sent.</p>
+
+      @if (guests().length) {
+        <h3 class="card__title">External recipients</h3>
+        <ul class="pick-list">
+          @for (g of guests(); track g.id) {
+            <li class="guest-row">
+              <span class="cell-title">{{ g.guest_email }}</span>
+              <span class="badge">{{ statusOf(g) }}</span>
+              @if (emailEnabled() === false && g.status === 'READY') {
+                @if (guestLinks()[g.id]; as link) {
+                  <input class="input" readonly [value]="link" (focus)="$any($event.target).select()" [attr.aria-label]="'Secure link for ' + g.guest_email" />
+                  <button type="button" class="btn btn--ghost btn--small" (click)="copy(link)">Copy link</button>
+                } @else {
+                  <button type="button" class="btn btn--ghost btn--small" (click)="createGuestLink(g)" [disabled]="busy()">Create secure link</button>
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="wizard__actions">
+        <button type="button" class="btn btn--ghost" (click)="startAnother()">Send another</button>
+        <button type="button" class="btn" (click)="openSent()">Open Sent</button>
+      </div>
+    </section>
+  }
+</section>

@@ -1,0 +1,134 @@
+<section class="dash" aria-labelledby="dash-title">
+
+  <header class="dash__header">
+    <div>
+      <h1 id="dash-title">Dashboard</h1>
+      <p class="dash__lede">Your signing activity at {{ workspace().tenantName }}.</p>
+    </div>
+    <div class="dash__actions">
+      <button type="button" class="btn btn--primary" (click)="openDocuments.emit()">
+        <ns-icon name="send" /> Send for signature
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="notice notice--error" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="btn" (click)="load()">Retry</button>
+    </div>
+  }
+
+  @if (loading() && !data()) {
+    <div class="stat-grid" aria-busy="true" aria-label="Loading figures">
+      @for (i of [1,2,3,4,5]; track i) {
+        <div class="card"><ns-skeleton [lines]="2" /></div>
+      }
+    </div>
+    <div class="card"><ns-skeleton [lines]="5" /></div>
+  }
+
+  @if (data(); as d) {
+
+    <div class="stat-grid">
+      <article class="card stat">
+        <span class="stat__label">Total documents</span>
+        <strong class="stat__value">{{ d.counts.totalDocuments }}</strong>
+      </article>
+      <article class="card stat">
+        <span class="stat__label">Awaiting signatures</span>
+        <strong class="stat__value">{{ d.counts.awaitingSignatures }}</strong>
+      </article>
+      <article class="card stat" [class.stat--attention]="d.counts.actionRequired > 0">
+        <span class="stat__label">Action required</span>
+        <strong class="stat__value">{{ d.counts.actionRequired }}</strong>
+      </article>
+      <article class="card stat">
+        <span class="stat__label">Completed</span>
+        <strong class="stat__value">{{ d.counts.completed }}</strong>
+      </article>
+      <article class="card stat">
+        <span class="stat__label">Declined or cancelled</span>
+        <strong class="stat__value">{{ d.counts.declinedOrCancelled }}</strong>
+      </article>
+    </div>
+
+    <div class="dash__columns">
+
+      <section class="card" aria-labelledby="progress-title">
+        <div class="card__head">
+          <h2 id="progress-title">Signing progress</h2>
+          <button type="button" class="btn btn--ghost" (click)="openSigning.emit()">View all</button>
+        </div>
+        @if (d.signingProgress.length === 0) {
+          <ns-empty-state icon="send" title="No signing requests yet"
+                          message="Send a document for signature and its progress will appear here." />
+        } @else {
+          <ul class="list">
+            @for (item of d.signingProgress; track item.id) {
+              <li class="list__item">
+                <div class="list__row">
+                  <span class="list__title">{{ item.title }}</span>
+                  <span class="badge">{{ label(item.status) }}</span>
+                </div>
+                <div class="progress">
+                  <progress [value]="item.completed_recipients" [max]="item.total_recipients"
+                            [attr.aria-label]="item.title + ' signing progress'"></progress>
+                  <span class="progress__text">{{ item.completed_recipients }} of {{ item.total_recipients }} signed</span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="recent-docs-title">
+        <div class="card__head">
+          <h2 id="recent-docs-title">Recent documents</h2>
+          <button type="button" class="btn btn--ghost" (click)="openDocuments.emit()">All documents</button>
+        </div>
+        @if (d.recentDocuments.length === 0) {
+          <ns-empty-state icon="document" title="No documents yet"
+                          message="Upload a PDF to start preparing a signing request." />
+        } @else {
+          <ul class="list">
+            @for (doc of d.recentDocuments; track doc.id) {
+              <li class="list__item">
+                <div class="list__row">
+                  <span class="list__title">{{ doc.title }}</span>
+                  <span class="muted">v{{ doc.current_version }}</span>
+                </div>
+                <span class="muted small">Uploaded {{ doc.created_at | date:'mediumDate' }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+    </div>
+
+    <section class="card" aria-labelledby="activity-title">
+      <div class="card__head">
+        <h2 id="activity-title">Recent activity</h2>
+      </div>
+      @if (d.recentActivity.length === 0) {
+        <ns-empty-state icon="clock" title="No activity yet"
+                        message="Signing events for your requests will be listed here." />
+      } @else {
+        <ol class="timeline">
+          @for (event of d.recentActivity; track event.request_id + '-' + event.seq) {
+            <li class="timeline__item">
+              <span class="timeline__dot" aria-hidden="true"></span>
+              <div>
+                <span class="timeline__event">{{ eventLabel(event.event_type) }}</span>
+                <span class="muted"> · {{ event.title }}</span>
+              </div>
+            </li>
+          }
+        </ol>
+      }
+    </section>
+
+  }
+
+</section>

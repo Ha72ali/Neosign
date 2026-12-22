@@ -68,7 +68,17 @@
               "buildTarget": "neosign-web:build:development"
             }
           },
-          "defaultConfiguration": "development"
+          "defaultConfiguration": "development",
+          "options": {
+            "host": "127.0.0.1",
+            "port": 4200,
+            "proxyConfig": "proxy.conf.json",
+            "allowedHosts": [
+              "localhost",
+              "127.0.0.1",
+              ".trycloudflare.com"
+            ]
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test"

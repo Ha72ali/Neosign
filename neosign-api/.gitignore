@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+.env
+.env.*
+### Compiled developer utilities (sources are kept; never commit binaries) ###
+*.class
+/GeneratePasswordHash.class

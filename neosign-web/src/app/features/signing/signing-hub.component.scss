@@ -1,0 +1,17 @@
+:host { display: block; min-width: 0; }
+.row-actions { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.row-active { background: var(--ns-hover); }
+.detail-row > td { background: var(--ns-surface-alt); }
+.detail { display: grid; gap: 0.75rem; }
+.guest-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.guest-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: center; padding: 0.6rem 0.75rem; border: 1px solid var(--ns-border); border-radius: 8px; background: var(--ns-surface); }
+.guest-list li > .row-actions { justify-self: end; }
+.guest-list__link { grid-column: 1 / -1; }
+.notice-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.6rem 0; border-top: 1px solid var(--ns-border); }
+.file-btn { position: relative; cursor: pointer; }
+.btn--link { background: none; border: 0; padding: 0; color: var(--ns-primary-text); text-align: left; font: inherit; cursor: pointer; }
+.btn--link:hover { text-decoration: underline; }
+@media (max-width: 600px) {
+  .guest-list li { grid-template-columns: 1fr; }
+  .guest-list li > .row-actions { justify-self: start; }
+}

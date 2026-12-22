@@ -3,6 +3,7 @@ package com.neotecx.neosign.security;
 
 import com.neotecx.neosign.security.dto.LoginRequest;
 import com.neotecx.neosign.security.dto.LoginResponse;
+import com.neotecx.neosign.tenant.TenantResponse;
 import com.neotecx.neosign.user.User;
 import com.neotecx.neosign.user.UserRepository;
 

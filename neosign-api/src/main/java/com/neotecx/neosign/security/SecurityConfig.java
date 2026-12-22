@@ -50,6 +50,11 @@ public class SecurityConfig {
 
         http
             .csrf(csrf -> csrf.disable())
+            .headers(headers -> headers
+                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'; base-uri 'none'"))
+                .referrerPolicy(referrer -> referrer.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                .permissionsPolicyHeader(policy -> policy.policy("camera=(), microphone=(), geolocation=()"))
+                .frameOptions(frame -> frame.deny()))
 
             .sessionManagement(session -> session
                 .sessionCreationPolicy(
@@ -73,6 +78,11 @@ public class SecurityConfig {
                 .requestMatchers(
                     "/actuator/health"
                 ).permitAll()
+                // Public application information endpoint
+                 .requestMatchers(
+                HttpMethod.GET,
+                 "/api/v1/app-info"
+                ).permitAll()
 
                 // Public login endpoint
                 .requestMatchers(
@@ -80,6 +90,7 @@ public class SecurityConfig {
                     "/api/v1/auth/login"
                 ).permitAll()
 
+                .requestMatchers(HttpMethod.POST,"/api/v1/guest-sign/review","/api/v1/guest-sign/pdf","/api/v1/guest-sign/act").permitAll()
                 // All other endpoints require authentication
                 .anyRequest().authenticated()
             )

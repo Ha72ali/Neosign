@@ -1,0 +1,27 @@
+:host { display: block; min-height: 100vh; }
+.guest { max-width: 980px; margin: 0 auto; padding: 1.25rem 1rem 3rem; display: grid; gap: 1rem; }
+.guest__brand { display: flex; align-items: center; gap: 0.7rem; }
+.guest__logo { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 8px; background: var(--ns-primary); color: var(--ns-on-primary); font-weight: 700; }
+.guest__brand small { display: block; color: var(--ns-muted); }
+.guest__card { background: var(--ns-surface); border: 1px solid var(--ns-border); border-radius: 12px; padding: 1.25rem; display: grid; gap: 1rem; min-width: 0; }
+.guest__card--center { justify-items: center; text-align: center; }
+.guest__card--center h1 { font-size: 1.3rem; margin: 0; }
+.guest__title { margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
+.guest__intro { margin: 0; color: var(--ns-muted); }
+.guest__viewer { display: grid; gap: 0.5rem; min-width: 0; }
+.guest__nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; color: var(--ns-muted); font-size: 0.9rem; }
+.guest__stage { overflow: auto; max-height: 70vh; padding: 0.75rem; border: 1px solid var(--ns-border); border-radius: 8px; background: var(--ns-surface-alt); }
+.guest__sheet { position: relative; margin: 0 auto; background: #fff; box-shadow: var(--ns-shadow); }
+.guest__canvas { display: block; }
+.guest__box { position: absolute; box-sizing: border-box; padding: 0; border: 2px dashed var(--ns-focus); border-radius: 4px; background: rgba(36, 83, 212, 0.1); color: var(--ns-primary-text); font: inherit; font-size: 0.7rem; cursor: pointer; overflow: hidden; }
+.guest__box--done { border-style: solid; background: rgba(23, 121, 74, 0.14); color: var(--ns-success); }
+.guest__fields { display: grid; gap: 0.9rem; }
+.guest__field { display: grid; gap: 0.5rem; margin: 0; padding: 0.6rem; border: 1px solid var(--ns-border); border-radius: 8px; min-width: 0; }
+.guest__field legend { padding: 0 0.3rem; font-size: 0.85rem; color: var(--ns-muted); }
+.req { margin-left: 0.4rem; color: var(--ns-danger-text); font-size: 0.75rem; text-transform: uppercase; }
+.guest__check { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.92rem; }
+.guest__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+@media (max-width: 600px) {
+  .guest__card { padding: 1rem; }
+  .guest__actions .btn { flex: 1 1 auto; }
+}

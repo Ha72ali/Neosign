@@ -1,0 +1,148 @@
+<section class="page" aria-labelledby="webhooks-title">
+  <header class="page-header">
+    <div>
+      <h1 id="webhooks-title">Webhooks</h1>
+      <p>Signed HTTPS notifications for signing events. Targets must be public HTTPS endpoints on port 443 or 8443.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="notice notice--warning" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice notice--success" role="status">{{ notice() }}</p>
+  }
+
+  @if (revealedSecret(); as secret) {
+    <section class="wh-secret" role="region" aria-labelledby="secret-title">
+      <strong id="secret-title">Signing secret (shown once)</strong>
+      <code>{{ secret }}</code>
+      <p class="field-hint">Store this in your receiver now. It cannot be retrieved later; rotate the secret if it is lost.</p>
+      <div class="toolbar">
+        <button type="button" class="btn" (click)="dismissSecret()">I have stored the secret</button>
+      </div>
+    </section>
+  }
+
+  @if (canManage()) {
+    <section class="card" aria-labelledby="new-title">
+      <h2 id="new-title" class="card__title">New subscription</h2>
+      <form class="wh-form" (ngSubmit)="create()">
+        <div class="grid-2">
+          <label class="field">
+            <span>Name</span>
+            <input class="input" name="name" [(ngModel)]="name" maxlength="120" required />
+          </label>
+          <label class="field">
+            <span>Target URL (HTTPS)</span>
+            <input class="input" name="targetUrl" [(ngModel)]="targetUrl" maxlength="2048" required placeholder="https://hooks.example.com/neosign" />
+          </label>
+        </div>
+        <fieldset>
+          <legend>Events to send</legend>
+          @for (option of eventOptions; track option.code) {
+            <label class="wh-check">
+              <input type="checkbox" [name]="'event-' + option.code" [(ngModel)]="selectedEvents[option.code]" />
+              <span>{{ option.label }} <code>{{ option.code }}</code></span>
+            </label>
+          }
+        </fieldset>
+        <div class="toolbar">
+          <span class="toolbar__spacer"></span>
+          <button type="submit" class="btn" [disabled]="busy()">Create subscription</button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="card" aria-labelledby="subs-title">
+    <h2 id="subs-title" class="card__title">Subscriptions</h2>
+    @if (loading()) {
+      <div class="skeleton" style="height: 3rem"></div>
+    }
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Target</th>
+            <th scope="col">Events</th>
+            <th scope="col">Status</th>
+            <th scope="col">Secret</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (sub of subscriptions(); track sub.id) {
+            <tr [class.wh-selected]="selected()?.id === sub.id">
+              <td class="cell-title">{{ sub.name }}</td>
+              <td><code>{{ sub.targetUrl }}</code></td>
+              <td class="cell-sub">{{ sub.eventTypes.join(', ') }}</td>
+              <td>
+                <span class="badge" [class.badge--success]="sub.active" [class.badge--warning]="!sub.active">
+                  {{ sub.active ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td class="cell-sub">…{{ sub.secretHint }} (v{{ sub.secretVersion }})</td>
+              <td>
+                <div class="toolbar">
+                  <button type="button" class="btn btn--ghost btn--small" (click)="select(sub)">Deliveries</button>
+                  @if (canManage()) {
+                    <button type="button" class="btn btn--ghost btn--small" [disabled]="busy()" (click)="toggleActive(sub)">
+                      {{ sub.active ? 'Deactivate' : 'Activate' }}
+                    </button>
+                    <button type="button" class="btn btn--ghost btn--small" [disabled]="busy()" (click)="rotate(sub)">Rotate secret</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            @if (!loading()) {
+              <tr><td colspan="6"><div class="empty"><h3>No subscriptions yet</h3><p>Create a subscription to receive signed notifications at your endpoint.</p></div></td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (selected(); as sub) {
+    <section class="card" aria-labelledby="deliveries-title">
+      <h2 id="deliveries-title" class="card__title">Deliveries for {{ sub.name }}</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Event</th>
+              <th scope="col">Status</th>
+              <th scope="col">Attempts</th>
+              <th scope="col">Last HTTP</th>
+              <th scope="col">Last error</th>
+              <th scope="col">Next attempt</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of deliveries(); track d.id) {
+              <tr>
+                <td><code>{{ d.eventType }}</code></td>
+                <td>{{ d.status | titlecase }}</td>
+                <td class="num">{{ d.attempts }}</td>
+                <td>{{ d.lastHttpStatus ?? '—' }}</td>
+                <td class="cell-sub">{{ d.lastError ?? '—' }}</td>
+                <td class="cell-sub">{{ d.nextAttemptAt ?? '—' }}</td>
+                <td>
+                  @if (canManage() && d.status === 'FAILED') {
+                    <button type="button" class="btn btn--small" [disabled]="busy()" (click)="retry(d)">Retry</button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7"><div class="empty"><h3>No deliveries yet</h3><p>Deliveries appear here after a subscribed event occurs.</p></div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</section>

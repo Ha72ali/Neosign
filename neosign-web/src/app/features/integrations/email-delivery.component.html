@@ -1,0 +1,147 @@
+<section class="page" aria-labelledby="delivery-title">
+  <header class="page-header">
+    <div>
+      <h1 id="delivery-title">Email delivery</h1>
+      <p>Signing notifications and external invitations. Recipient addresses are masked, and invitation links are never shown here.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn btn--ghost" [disabled]="loading()" (click)="load()">Refresh</button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="notice notice--warning" role="alert">{{ error() }}</p>
+  }
+  @if (notice()) {
+    <p class="notice notice--success" role="status">{{ notice() }}</p>
+  }
+
+  <p class="field-hint">
+    <strong>How to read the status:</strong> "Queued" means NeoSign has accepted the message and will attempt delivery.
+    Only "Sent" means the mail server accepted it. "Not delivered" means every attempt failed; use Retry if you have permission.
+  </p>
+
+  <section class="card card--flat" aria-label="Status summary">
+    <div class="grid-2" role="list">
+      @for (s of summary(); track s.label) {
+        <div role="listitem" class="card">
+          <span class="cell-sub">{{ s.label }}</span>
+          <strong>{{ s.count }}</strong>
+        </div>
+      }
+    </div>
+    <p class="field-hint">Counts reflect the rows in the current view.</p>
+  </section>
+
+  <div class="toolbar" role="search">
+    <label class="field">Channel
+      <select class="select" name="channel" [ngModel]="channelFilter()" (ngModelChange)="setChannel($event)">
+        @for (c of channels; track c.value) {
+          <option [value]="c.value">{{ c.label }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">Status
+      <select class="select" name="status" [ngModel]="statusFilter()" (ngModelChange)="setStatus($event)">
+        @for (s of statuses; track s.value) {
+          <option [value]="s.value">{{ s.label }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Message</th>
+          <th scope="col">Request</th>
+          <th scope="col">Recipient</th>
+          <th scope="col">Status</th>
+          <th scope="col">Attempts</th>
+          <th scope="col">Details</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading() && !rows().length) {
+          <tr><td colspan="7"><div class="skeleton" style="height: 2.5rem"></div></td></tr>
+        }
+        @for (row of rows(); track row.channel + row.id) {
+          <tr>
+            <td>
+              <div class="cell-title">{{ typeLabel(row.type) }}</div>
+              <div class="cell-sub">{{ row.channel === 'INVITATION' ? 'Secure link invitation' : 'Account notification' }}</div>
+            </td>
+            <td>#{{ row.requestId }}</td>
+            <td>{{ row.recipient }}</td>
+            <td>
+              <span class="badge" [class]="badgeClass(row.status)">{{ statusLabel(row.status) }}</span>
+            </td>
+            <td class="num">{{ row.attempts }}</td>
+            <td>
+              @if (row.status === 'SENT' && row.sentAt) {
+                <div class="cell-sub">Sent {{ row.sentAt | date: 'medium' }}</div>
+              } @else if (row.status === 'PENDING' && row.nextAttempt) {
+                <div class="cell-sub">Next attempt {{ row.nextAttempt | date: 'medium' }}</div>
+              } @else if (row.status === 'FAILED' && row.lastError) {
+                <div class="cell-sub">{{ row.lastError }}</div>
+              } @else if (row.changedAt) {
+                <div class="cell-sub">Updated {{ row.changedAt | date: 'medium' }}</div>
+              }
+            </td>
+            <td class="actions">
+              <div class="toolbar">
+                <button type="button" class="btn btn--ghost btn--small" (click)="showAttempts(row)"
+                        [attr.aria-pressed]="isSelected(row)">History</button>
+                @if (canRetry() && row.status === 'FAILED') {
+                  <button type="button" class="btn btn--small" [disabled]="busy()" (click)="retry(row)">Retry delivery</button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          @if (!loading()) {
+            <tr>
+              <td colspan="7">
+                <div class="empty">
+                  <h3>No email deliveries match this view</h3>
+                  <p>Notifications and invitations appear here after a signing request is sent.</p>
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (selected(); as row) {
+    <section class="card" aria-labelledby="attempts-title">
+      <div class="toolbar">
+        <h2 id="attempts-title" class="card__title">Attempts for {{ row.channel === 'INVITATION' ? 'invitation' : 'notification' }} #{{ row.id }}</h2>
+        <span class="toolbar__spacer"></span>
+        <button type="button" class="btn btn--ghost btn--small" (click)="closeAttempts()">Close</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th scope="col">Attempt</th><th scope="col">Started</th><th scope="col">Outcome</th><th scope="col">Error</th></tr>
+          </thead>
+          <tbody>
+            @for (a of attempts(); track a.attemptNumber) {
+              <tr>
+                <td class="num">{{ a.attemptNumber }}</td>
+                <td>{{ a.startedAt | date: 'medium' }}</td>
+                <td>{{ attemptOutcome(a.outcome) }}</td>
+                <td>{{ a.errorSummary ?? '—' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4">No attempts recorded yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</section>

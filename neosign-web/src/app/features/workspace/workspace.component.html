@@ -1,0 +1,394 @@
+<div class="workspace-shell" [class.workspace-shell--collapsed]="sidebarCollapsed()">
+
+  <ns-toast-host />
+
+  <aside class="sidebar" [attr.aria-label]="'Workspace navigation'">
+
+    <div class="brand">
+      <span class="logo" aria-hidden="true">N</span>
+      <div class="brand__text">
+        <strong>NeoSign</strong>
+        <small>Tenant workspace</small>
+      </div>
+    </div>
+
+    <nav id="workspace-nav" aria-label="Workspace navigation">
+
+      <p class="nav__group">Work</p>
+      <ul class="nav">
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'dashboard'" [attr.aria-current]="page() === 'dashboard' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('dashboard')">
+              <ns-icon name="dashboard" /><span class="nav__label">Dashboard</span>
+            </button>
+          </li>
+          @if (selected()?.permissions?.includes('DOCUMENT_READ') || selected()?.permissions?.includes('SIGNING_REQUEST_CREATE')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'send'" [attr.aria-current]="page() === 'send' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('send')">
+              <ns-icon name="send" /><span class="nav__label">Send for signature</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('DOCUMENT_READ')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'documents'" [attr.aria-current]="page() === 'documents' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('documents')">
+              <ns-icon name="document" /><span class="nav__label">Documents</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'inbox'" [attr.aria-current]="page() === 'inbox' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('inbox')">
+              <ns-icon name="inbox" /><span class="nav__label">Inbox</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'sent'" [attr.aria-current]="page() === 'sent' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('sent')">
+              <ns-icon name="send" /><span class="nav__label">Sent</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'completed'" [attr.aria-current]="page() === 'completed' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('completed')">
+              <ns-icon name="shield" /><span class="nav__label">Completed</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('SIGNING_REQUEST_CREATE')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'contacts'" [attr.aria-current]="page() === 'contacts' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('contacts')">
+              <ns-icon name="users" /><span class="nav__label">Contacts</span>
+            </button>
+          </li>
+          }
+          @if (selected()?.permissions?.includes('SIGNING_REQUEST_READ')) {
+          <li>
+            <button type="button" class="nav__item" [class.active]="page() === 'activity'" [attr.aria-current]="page() === 'activity' ? 'page' : null"
+                    [disabled]="loading() || saving()" (click)="openPage('activity')">
+              <ns-icon name="clock" /><span class="nav__label">Activity</span>
+            </button>
+          </li>
+          }
+      </ul>
+
+      @if (canReadDepartments() || selected()?.permissions?.includes('WEBHOOK_READ') || selected()?.permissions?.includes('EMAIL_DELIVERY_READ')) {
+        <p class="nav__group">Settings</p>
+        <ul class="nav">
+          @if (canReadDepartments()) {
+            <li>
+              <button type="button" class="nav__item" [class.active]="page() === 'departments'"
+                      [attr.aria-current]="page() === 'departments' ? 'page' : null"
+                      [disabled]="loading() || saving()" (click)="openDepartments()">
+                <ns-icon name="users" /><span class="nav__label">Departments</span>
+              </button>
+            </li>
+          }
+          @if (selected()?.permissions?.includes('WEBHOOK_READ')) {
+            <li>
+              <button type="button" class="nav__item" [class.active]="page() === 'webhooks'"
+                      [attr.aria-current]="page() === 'webhooks' ? 'page' : null"
+                      [disabled]="loading() || saving()" (click)="page.set('webhooks')">
+                <ns-icon name="link" /><span class="nav__label">Webhooks</span>
+              </button>
+            </li>
+          }
+          @if (selected()?.permissions?.includes('EMAIL_DELIVERY_READ')) {
+            <li>
+              <button type="button" class="nav__item" [class.active]="page() === 'email'"
+                      [attr.aria-current]="page() === 'email' ? 'page' : null"
+                      [disabled]="loading() || saving()" (click)="page.set('email')">
+                <ns-icon name="mail" /><span class="nav__label">Email delivery</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (auth.isPlatformAdmin()) {
+        <p class="nav__group">Administration</p>
+        <ul class="nav">
+          <li>
+            <button type="button" class="nav__item" (click)="openPlatformAdmin()">
+              <ns-icon name="shield" /><span class="nav__label">Platform administration</span>
+            </button>
+          </li>
+        </ul>
+      }
+
+    </nav>
+  </aside>
+
+  <div class="main">
+
+    <header class="topbar">
+
+      <button type="button" class="icon-btn" aria-controls="workspace-nav"
+              [attr.aria-expanded]="!sidebarCollapsed()"
+              [attr.aria-label]="sidebarCollapsed() ? 'Expand navigation' : 'Collapse navigation'"
+              (click)="toggleSidebar()">
+        <ns-icon [name]="sidebarCollapsed() ? 'chevron-right' : 'chevron-left'" />
+      </button>
+
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+          <li>{{ selected()?.tenantName || 'Workspace' }}</li>
+          <li aria-current="page">{{ pageTitle() }}</li>
+        </ol>
+      </nav>
+
+      <div class="topbar__end">
+        <button type="button" class="icon-btn" (click)="theme.toggle()"
+                [attr.aria-label]="theme.isDark() ? 'Switch to light theme' : 'Switch to dark theme'">
+          <ns-icon [name]="theme.isDark() ? 'sun' : 'moon'" />
+        </button>
+
+        <div class="account">
+          <b>{{ auth.currentUser()?.fullName }}</b>
+          <small>{{ auth.currentUser()?.email }}</small>
+        </div>
+
+        <button type="button" class="btn" (click)="logout()">
+          <ns-icon name="logout" /><span>Logout</span>
+        </button>
+      </div>
+
+    </header>
+
+    <main class="content">
+
+      <section class="panel">
+
+        <label for="workspace">Organization</label>
+
+        <div class="toolbar">
+
+          <select
+            id="workspace"
+            [ngModel]="selected()?.tenantId ?? null"
+            (ngModelChange)="selectWorkspace($event)"
+            [disabled]="loading() || saving()">
+
+            <option [ngValue]="null">Select organization</option>
+
+            @for (workspace of workspaces(); track workspace.tenantId) {
+              <option [ngValue]="workspace.tenantId">
+                {{ workspace.tenantName }}
+              </option>
+            }
+
+          </select>
+
+          <button
+            [disabled]="loading() || saving()"
+            (click)="loadWorkspaces()">
+            Refresh Access
+          </button>
+
+        </div>
+
+      </section>
+
+      @if (error()) {
+        <div class="notice error" role="alert">{{ error() }}</div>
+      }
+
+      @if (success()) {
+        <div class="notice success" role="status">{{ success() }}</div>
+      }
+
+      @if (loading()) {
+        <p role="status">Loading workspace...</p>
+      }
+
+      @if (!loading() && !error() && workspaces().length === 0) {
+
+        <section class="panel">
+          <h2>No active organizations</h2>
+          <p>
+            Your account does not have an active tenant membership.
+            Contact your administrator.
+          </p>
+        </section>
+
+      }
+
+      @if (selected(); as workspace) {
+
+        @if (page() === 'dashboard') {
+          <app-dashboard [workspace]="workspace"
+                         (openDocuments)="openPage('documents')"
+                         (openSigning)="openPage('inbox')" />
+        } @else if (page() === 'send') {
+          <app-send-wizard [tenant]="workspace.tenantId" [permissions]="workspace.permissions"
+                           [initialDocument]="pendingDocument()" (completed)="openSentAfterSend($event)" />
+        } @else if (page() === 'documents' && workspace.permissions.includes('DOCUMENT_READ')) {
+          <app-documents [workspace]="workspace" (sendRequested)="openSendFor($event)" />
+        } @else if (hubView(); as hv) {
+          <app-signing-hub [tenant]="workspace.tenantId" [view]="hv"
+                           [userId]="auth.currentUser()?.userId ?? 0" (openSend)="openPage('send')" />
+        } @else if (page() === 'webhooks' && workspace.permissions.includes('WEBHOOK_READ')) {
+          <app-webhook-management [workspace]="workspace" />
+        } @else if (page() === 'email' && workspace.permissions.includes('EMAIL_DELIVERY_READ')) {
+          <app-email-delivery [workspace]="workspace" />
+        } @else if (page() === 'departments' && canReadDepartments()) {
+
+          <div class="heading">
+
+            <div>
+              <h1>Departments</h1>
+              <p>Manage your organization structure.</p>
+            </div>
+
+            @if (canManageDepartments()) {
+              <button
+                class="primary"
+                [disabled]="saving() || loading()"
+                (click)="openCreate()">
+                + Create Department
+              </button>
+            }
+
+          </div>
+
+          @if (formVisible()) {
+
+            <section class="panel">
+
+              <h2>
+                {{ editingId() === null
+                    ? 'Create Department'
+                    : 'Edit Department' }}
+              </h2>
+
+              <form (ngSubmit)="saveDepartment()">
+
+                <div class="form-grid">
+
+                  <div>
+                    <label for="code">Department code</label>
+                    <input id="code" name="code"
+                           [(ngModel)]="form.departmentCode"
+                           maxlength="50" required>
+                  </div>
+
+                  <div>
+                    <label for="name">Department name</label>
+                    <input id="name" name="name"
+                           [(ngModel)]="form.departmentName"
+                           maxlength="150" required>
+                  </div>
+
+                  <div>
+                    <label for="status">Status</label>
+                    <select id="status" name="status"
+                            [(ngModel)]="form.status">
+                      <option value="ACTIVE">Active</option>
+                      <option value="INACTIVE">Inactive</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="description">Description</label>
+                    <textarea id="description"
+                              name="description"
+                              maxlength="500"
+                              [(ngModel)]="form.description">
+                    </textarea>
+                  </div>
+
+                </div>
+
+                <div class="toolbar">
+                  <button class="primary" type="submit"
+                          [disabled]="saving()">
+                    {{ saving() ? 'Saving...' : 'Save Department' }}
+                  </button>
+
+                  <button type="button"
+                          [disabled]="saving()"
+                          (click)="formVisible.set(false)">
+                    Cancel
+                  </button>
+                </div>
+
+              </form>
+
+            </section>
+
+          }
+
+          <section class="panel table-wrap">
+
+            <table>
+
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Department</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  @if (canManageDepartments()) {
+                    <th>Actions</th>
+                  }
+                </tr>
+              </thead>
+
+              <tbody>
+
+                @for (department of departments(); track department.id) {
+
+                  <tr>
+                    <td>{{ department.departmentCode }}</td>
+                    <td><b>{{ department.departmentName }}</b></td>
+                    <td>{{ department.description || '-' }}</td>
+                    <td>
+                      <span class="status"
+                            [class.active-status]="department.status === 'ACTIVE'">
+                        {{ department.status }}
+                      </span>
+                    </td>
+
+                    @if (canManageDepartments()) {
+                      <td>
+                        <button
+                          [disabled]="saving()"
+                          (click)="openEdit(department)">
+                          Edit
+                        </button>
+                      </td>
+                    }
+
+                  </tr>
+
+                } @empty {
+                  <tr>
+                    <td [attr.colspan]="canManageDepartments() ? 5 : 4">
+                      {{ loading() ? 'Loading...' : 'No departments found.' }}
+                    </td>
+                  </tr>
+                }
+
+              </tbody>
+
+            </table>
+
+          </section>
+
+        }
+
+      }
+
+    </main>
+
+  </div>
+
+</div>

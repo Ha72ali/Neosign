@@ -1,0 +1,162 @@
+<section class="page" aria-labelledby="documents-title">
+  <header class="page-header">
+    <div>
+      <h1 id="documents-title">Documents</h1>
+      <p>Your document library. Upload PDFs, keep versions, and send documents for signature.</p>
+    </div>
+    <div class="page-actions">
+      @if (canManage()) {
+        <button type="button" class="btn btn--ghost" (click)="uploadOpen.set(!uploadOpen())" [attr.aria-expanded]="uploadOpen()">
+          <ns-icon name="file-plus" /> Upload document
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (uploadOpen() && canManage()) {
+    <section class="card" aria-labelledby="upload-title">
+      <h2 id="upload-title" class="card__title">Upload a document</h2>
+      <ns-file-drop (fileSelected)="onFile($event)" [disabled]="busy()" />
+      @if (uploadFile(); as f) {
+        <p class="notice">Selected: {{ f.name }} · {{ f.size | number }} bytes</p>
+      }
+      <div class="grid-2">
+        <label class="field">Title (required)
+          <input class="input" type="text" maxlength="200" [ngModel]="uploadTitle()" (ngModelChange)="uploadTitle.set($event)" />
+        </label>
+        <label class="field">Description (optional)
+          <input class="input" type="text" maxlength="500" [ngModel]="uploadDescription()" (ngModelChange)="uploadDescription.set($event)" />
+        </label>
+        @if (departments().length) {
+          <label class="field">Department (optional)
+            <select class="select" [ngModel]="departmentId()" (ngModelChange)="departmentId.set($event)">
+              <option [ngValue]="null">No department</option>
+              @for (d of departments(); track d.id) {
+                <option [ngValue]="d.id">{{ d.departmentName }}</option>
+              }
+            </select>
+          </label>
+        }
+      </div>
+      <div class="page-actions">
+        <button type="button" class="btn btn--ghost" (click)="uploadOpen.set(false)" [disabled]="busy()">Cancel</button>
+        <button type="button" class="btn" (click)="upload()" [disabled]="busy() || !uploadFile()">{{ busy() ? 'Uploading…' : 'Upload' }}</button>
+      </div>
+    </section>
+  }
+
+  <div class="toolbar">
+    <label class="field documents__search">Search by title
+      <input class="input" type="search" [ngModel]="search()" (ngModelChange)="onSearch($event)" placeholder="Search documents" />
+    </label>
+    <div class="segmented" role="group" aria-label="Status filter">
+      @for (opt of statusOptions; track opt.value) {
+        <button type="button" class="segmented__btn" [class.segmented__btn--active]="status() === opt.value"
+                [attr.aria-pressed]="status() === opt.value" (click)="setStatus(opt.value)">{{ opt.label }}</button>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="field-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="skeleton" role="status"><span class="visually-hidden">Loading documents</span><div class="skeleton__line"></div><div class="skeleton__line"></div><div class="skeleton__line"></div></div>
+  } @else if (rows().length) {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Document</th>
+            <th scope="col">Version</th>
+            <th scope="col">Size</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of rows(); track d.id) {
+            <tr>
+              <td>
+                <span class="cell-title">{{ d.title }}</span>
+                @if (d.description) { <div class="cell-sub">{{ d.description }}</div> }
+              </td>
+              <td>v{{ d.current_version }}</td>
+              <td>{{ (d.size_bytes / 1024) | number:'1.0-0' }} KB</td>
+              <td><span class="badge" [class.badge--success]="d.status === 'ACTIVE'">{{ d.status === 'ACTIVE' ? 'Active' : 'Archived' }}</span></td>
+              <td>
+                <span class="row-actions">
+                  @if (d.status === 'ACTIVE' && canSign()) {
+                    <button type="button" class="btn btn--small" (click)="send(d)">Send for signature</button>
+                  }
+                  <button type="button" class="btn btn--ghost btn--small" (click)="preview(d)" [attr.aria-label]="'Preview ' + d.title">Preview</button>
+                  <button type="button" class="btn btn--ghost btn--small" (click)="download(d)" [attr.aria-label]="'Download ' + d.title">Download</button>
+                  <button type="button" class="btn btn--ghost btn--small" (click)="toggleTimeline(d)" [attr.aria-expanded]="expandedId() === d.id">
+                    {{ expandedId() === d.id ? 'Hide history' : 'History' }}
+                  </button>
+                  @if (canManage()) {
+                    <label class="btn btn--ghost btn--small file-btn">
+                      New version
+                      <input type="file" accept="application/pdf" class="visually-hidden" (change)="addVersion(d, $event)" [disabled]="busy()" />
+                    </label>
+                    <button type="button" class="btn btn--ghost btn--small" (click)="toggleArchive(d)">
+                      {{ d.status === 'ACTIVE' ? 'Archive' : 'Restore' }}
+                    </button>
+                  }
+                </span>
+              </td>
+            </tr>
+            @if (expandedId() === d.id) {
+              <tr class="detail-row">
+                <td colspan="5">
+                  <div class="timeline">
+                    <h3 class="card__title">Timeline</h3>
+                    @if (timelineLoading()) {
+                      <p class="field-hint" role="status">Loading history…</p>
+                    }
+                    <ol class="timeline__list">
+                      @for (v of versions(); track v.version_number) {
+                        <li>
+                          <span class="badge badge--primary">Version {{ v.version_number }}</span>
+                          <span class="cell-title">{{ v.filename }}</span>
+                          <span class="cell-sub">{{ (v.size_bytes / 1024) | number:'1.0-0' }} KB · SHA-256 {{ v.sha256 | slice:0:16 }}…</span>
+                        </li>
+                      }
+                      @for (r of history(); track r.id) {
+                        <li>
+                          <span class="badge" [ngClass]="statusTone(r.status)">{{ r.status | titlecase }}</span>
+                          <span class="cell-title">{{ r.title }}</span>
+                          <span class="cell-sub">Request #{{ r.id }} · version {{ r.version_number }}</span>
+                        </li>
+                      }
+                    </ol>
+                    @if (!timelineLoading() && !history().length && !canReadSigning()) {
+                      <p class="field-hint">Signing history is not available for your role.</p>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    <nav class="pager" aria-label="Documents pagination">
+      <span>Page {{ page() + 1 }}</span>
+      <span class="page-actions">
+        <button type="button" class="btn btn--ghost btn--small" (click)="prev()" [disabled]="page() === 0 || loading()">Previous</button>
+        <button type="button" class="btn btn--ghost btn--small" (click)="next()" [disabled]="!hasNext() || loading()">Next</button>
+      </span>
+    </nav>
+  } @else {
+    <div class="card empty">
+      <ns-icon name="document" />
+      <h3>{{ search() ? 'No matching documents' : 'No documents yet' }}</h3>
+      <p>{{ search() ? 'Try a different search or status filter.' : 'Upload a PDF to start preparing it for signature.' }}</p>
+      @if (canManage() && !search()) {
+        <button type="button" class="btn" (click)="uploadOpen.set(true)">Upload document</button>
+      }
+    </div>
+  }
+</section>

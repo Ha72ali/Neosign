@@ -78,4 +78,8 @@ public class TenantMembership {
     public Instant getUpdatedAt() {
         return updatedAt;
     }
+
+    public void updateStatus(MembershipStatus status) {
+        this.status = status;
+    }
 }

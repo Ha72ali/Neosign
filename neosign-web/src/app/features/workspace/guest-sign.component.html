@@ -1,0 +1,122 @@
+<main class="guest" id="main">
+  <header class="guest__brand">
+    <span class="guest__logo" aria-hidden="true">N</span>
+    <div>
+      <strong>NeoSign</strong>
+      <small>Secure document review</small>
+    </div>
+  </header>
+
+  @switch (phase()) {
+
+    @case ('loading') {
+      <section class="guest__card" aria-busy="true">
+        <div class="skeleton" role="status"><span class="visually-hidden">Loading your invitation</span><div class="skeleton__line"></div><div class="skeleton__line"></div></div>
+      </section>
+    }
+
+    @case ('invalid') {
+      <section class="guest__card guest__card--center" role="alert">
+        <ns-icon name="alert" />
+        <h1>This link cannot be used</h1>
+        <p>{{ error() || 'This invitation is no longer available. Ask the sender for a new link.' }}</p>
+      </section>
+    }
+
+    @case ('done') {
+      <section class="guest__card guest__card--center" role="status">
+        <ns-icon name="circle-check" />
+        <h1>
+          @switch (outcome()) {
+            @case ('SIGN') { Thank you. Your signature was recorded. }
+            @case ('APPROVE') { Thank you. Your approval was recorded. }
+            @default { Your response was recorded. }
+          }
+        </h1>
+        <p>The sender is notified of your response. You do not need to take any further action.</p>
+      </section>
+    }
+
+    @case ('ready') {
+      <section class="guest__card" aria-labelledby="guest-title">
+        <h1 id="guest-title" class="guest__title">{{ review()?.title }}</h1>
+        <p class="guest__intro">
+          @if (isSigning()) {
+            Review the document, complete the highlighted fields, then sign.
+          } @else {
+            Review the document, then approve or reject it. No signature is needed.
+          }
+        </p>
+
+        @if (error()) {
+          <p class="field-error" role="alert">{{ error() }}</p>
+        }
+
+        @if (pages()) {
+          <div class="guest__viewer">
+            <div class="guest__nav">
+              <button type="button" class="btn btn--ghost btn--small" (click)="goTo(page() - 1)" [disabled]="page() <= 1 || !pdfReady()">Previous</button>
+              <span aria-live="polite">Page {{ page() }} of {{ pages() }}</span>
+              <button type="button" class="btn btn--ghost btn--small" (click)="goTo(page() + 1)" [disabled]="page() >= pages() || !pdfReady()">Next</button>
+            </div>
+            <div class="guest__stage">
+              <div class="guest__sheet" [style.width.px]="pageWidth()" [style.height.px]="pageHeight()">
+                <canvas #canvas class="guest__canvas" aria-label="Document page"></canvas>
+                @for (f of pageFields(); track f.id) {
+                  <button type="button" class="guest__box" [id]="'pdf-field-' + f.id" [class.guest__box--done]="!!values()[f.id]"
+                          [style.left.%]="f.x * 100" [style.top.%]="f.y * 100"
+                          [style.width.%]="f.width * 100" [style.height.%]="f.height * 100"
+                          [attr.aria-label]="fieldLabel(f) + (f.required ? ' (required)' : '')"
+                          (click)="focusField(f.id)">
+                    {{ values()[f.id] ? 'Done' : fieldLabel(f) }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+
+        @if (isSigning()) {
+          <form class="guest__fields" (ngSubmit)="submit('SIGN')" aria-label="Fields to complete">
+            @for (f of fields(); track f.id) {
+              <fieldset class="guest__field" [id]="'field-' + f.id">
+                <legend>Page {{ f.page }} · {{ fieldLabel(f) }} @if (f.required) {<span class="req">required</span>}</legend>
+                @if (f.type === 'SIGNATURE' || f.type === 'INITIALS') {
+                  <ns-signature-pad [label]="fieldLabel(f)" (valueChange)="setValue(f.id, $event)" />
+                } @else if (f.type === 'CHECKBOX') {
+                  <label class="guest__check">
+                    <input type="checkbox" [checked]="values()[f.id] === 'true'" (change)="setCheckbox(f.id, $any($event.target).checked)" />
+                    {{ f.required ? 'Confirm' : 'Tick if applicable' }}
+                  </label>
+                } @else {
+                  <input class="input" type="text" maxlength="500" [placeholder]="fieldLabel(f)" [attr.aria-label]="fieldLabel(f)"
+                         [ngModel]="values()[f.id] ?? ''" (ngModelChange)="setValue(f.id, $event)" [name]="f.id" />
+                }
+              </fieldset>
+            }
+            @if (!fields().length) {
+              <p class="field-hint">No fields are assigned to you on this document. Review it, then confirm below.</p>
+            }
+
+            <label class="guest__check guest__consent">
+              <input type="checkbox" [checked]="consent()" (change)="consent.set($any($event.target).checked)" />
+              I agree to sign this document electronically and adopt the signature and entries I have made.
+            </label>
+            @if (missing().length) {
+              <p class="field-hint" role="status">{{ missing().length }} required field(s) still need a value.</p>
+            }
+            <div class="guest__actions">
+              <button type="submit" class="btn" [disabled]="!canSign()">{{ busy() ? 'Submitting…' : 'Sign document' }}</button>
+              <button type="button" class="btn btn--ghost" (click)="submit('REJECT')" [disabled]="busy()">Reject</button>
+            </div>
+          </form>
+        } @else {
+          <div class="guest__actions">
+            <button type="button" class="btn" (click)="submit('APPROVE')" [disabled]="busy()">Approve</button>
+            <button type="button" class="btn btn--danger" (click)="submit('REJECT')" [disabled]="busy()">Reject</button>
+          </div>
+        }
+      </section>
+    }
+  }
+</main>

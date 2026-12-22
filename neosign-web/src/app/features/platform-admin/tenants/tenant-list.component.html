@@ -1,0 +1,75 @@
+<section class="page" aria-labelledby="tenants-title">
+  <header class="page-header">
+    <div>
+      <h1 id="tenants-title">Tenants</h1>
+      <p>Organizations registered on this NeoSign platform.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn" [disabled]="loading()" (click)="openCreateModal()">Create tenant</button>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <p class="notice notice--success" role="status">{{ successMessage() }}</p>
+  }
+  @if (error()) {
+    <p class="notice notice--warning" role="alert">
+      {{ error() }}
+      <button type="button" class="btn btn--link" (click)="loadTenants()">Try again</button>
+    </p>
+  }
+
+  @if (showCreateModal()) {
+    <app-create-tenant (created)="onTenantCreated($event)" (cancelled)="closeCreateModal()" />
+  }
+
+  <div class="toolbar">
+    <label class="field">
+      <span class="visually-hidden">Search tenants</span>
+      <input class="input" type="search" placeholder="Search by name, code or status"
+             [value]="searchTerm()" (input)="searchTerm.set($any($event.target).value)" />
+    </label>
+    <span class="toolbar__spacer"></span>
+    <span class="cell-sub" aria-live="polite">{{ filteredTenants().length }} of {{ tenants().length }}</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Code</th>
+          <th scope="col">Status</th>
+          <th scope="col">Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading() && !tenants().length) {
+          <tr><td colspan="4"><div class="skeleton" style="height: 2.5rem"></div></td></tr>
+        }
+        @for (tenant of filteredTenants(); track tenant.id) {
+          <tr>
+            <td class="cell-title">{{ tenant.tenantName }}</td>
+            <td><code>{{ tenant.tenantCode }}</code></td>
+            <td>
+              <span class="badge" [class.badge--success]="tenant.status === 'ACTIVE'"
+                    [class.badge--warning]="tenant.status !== 'ACTIVE'">{{ tenant.status | titlecase }}</span>
+            </td>
+            <td>{{ tenant.createdAt | date: 'mediumDate' }}</td>
+          </tr>
+        } @empty {
+          @if (!loading()) {
+            <tr>
+              <td colspan="4">
+                <div class="empty">
+                  <h3>{{ searchTerm() ? 'No tenants match this search' : 'No tenants yet' }}</h3>
+                  <p>{{ searchTerm() ? 'Try a different name, code or status.' : 'Create the first tenant to start onboarding an organization.' }}</p>
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

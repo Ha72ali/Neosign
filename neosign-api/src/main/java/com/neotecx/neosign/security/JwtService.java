@@ -69,6 +69,7 @@ public class JwtService {
 
         return Jwts.builder()
             .subject(userId.toString())
+            .id(java.util.UUID.randomUUID().toString())
             .issuedAt(Date.from(issuedAt))
             .expiration(Date.from(expiresAt))
             .signWith(signingKey, Jwts.SIG.HS256)
@@ -96,6 +97,10 @@ public class JwtService {
                 exception
             );
         }
+    }
+
+    public Instant extractExpiration(String token) {
+        return parseClaims(token).getExpiration().toInstant();
     }
 
     public boolean isTokenValid(String token) {

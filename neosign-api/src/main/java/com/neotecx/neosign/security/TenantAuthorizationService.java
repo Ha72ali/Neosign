@@ -16,8 +16,6 @@ import java.util.List;
 import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -62,7 +60,11 @@ public class TenantAuthorizationService {
             .findByTenant_IdAndUser_Id(tenantId, userId)
             .orElseThrow(this::accessDenied);
 
-        if (membership.getStatus() != MembershipStatus.ACTIVE) {
+        if (membership.getStatus() != MembershipStatus.ACTIVE
+                || membership.getTenant().getStatus()
+                    != com.neotecx.neosign.tenant.TenantStatus.ACTIVE
+                || membership.getUser().getStatus()
+                    != com.neotecx.neosign.user.UserStatus.ACTIVE) {
             denyAccess();
         }
 
@@ -97,8 +99,8 @@ public class TenantAuthorizationService {
 
             boolean permitted = rolePermissionRepository
                 .existsByRoleIdAndPermissionId(
-                    role.getId(),
-                    requiredPermissionId
+                    Objects.requireNonNull(role.getId()),
+                    Objects.requireNonNull(requiredPermissionId)
                 );
 
             if (permitted) {
@@ -137,3 +139,4 @@ public class TenantAuthorizationService {
         throw accessDenied();
     }
 }
+

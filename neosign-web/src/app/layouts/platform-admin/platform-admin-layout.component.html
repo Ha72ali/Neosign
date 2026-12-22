@@ -1,0 +1,91 @@
+
+<div class="admin-layout"
+     [class.sidebar-collapsed]="sidebarCollapsed()">
+
+  <aside class="sidebar">
+
+    <div class="brand">
+      <span class="brand-icon">N</span>
+
+      @if (!sidebarCollapsed()) {
+        <div>
+          <div class="brand-name">NeoSign</div>
+          <div class="brand-subtitle">Platform Console</div>
+        </div>
+      }
+    </div>
+
+    <nav class="navigation" aria-label="Administration navigation">
+      <a routerLink="/platform-admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+         aria-label="Dashboard" title="Dashboard">
+        <ns-icon name="dashboard" />
+        @if (!sidebarCollapsed()) { <span>Dashboard</span> }
+      </a>
+      <a routerLink="/platform-admin/tenants" routerLinkActive="active" aria-label="Tenants" title="Tenants">
+        <ns-icon name="shield" />
+        @if (!sidebarCollapsed()) { <span>Tenants</span> }
+      </a>
+      <a routerLink="/platform-admin/users" routerLinkActive="active" aria-label="Users" title="Users">
+        <ns-icon name="users" />
+        @if (!sidebarCollapsed()) { <span>Users</span> }
+      </a>
+      <a routerLink="/platform-admin/roles" routerLinkActive="active" aria-label="Roles and permissions" title="Roles and permissions">
+        <ns-icon name="settings" />
+        @if (!sidebarCollapsed()) { <span>Roles and permissions</span> }
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      @if (!sidebarCollapsed()) {
+        NeoSign V19
+      }
+    </div>
+
+  </aside>
+
+  <div class="main-section">
+
+    <header class="topbar">
+
+      <div class="topbar-left">
+
+        <button
+          class="menu-toggle"
+          type="button"
+          aria-label="Toggle sidebar"
+          [attr.aria-expanded]="!sidebarCollapsed()"
+          (click)="toggleSidebar()">
+          &#9776;
+        </button>
+
+        <span class="page-title">
+          Platform Administration
+        </span>
+
+      </div>
+
+      <div class="account">
+
+        <div class="user-info">
+          <strong>{{ currentUser()?.fullName }}</strong>
+          <small>{{ currentUser()?.email }}</small>
+        </div>
+
+        <button
+          class="logout-button"
+          type="button"
+          (click)="logout()">
+          Logout
+        </button>
+
+      </div>
+
+    </header>
+
+    <main class="content">
+      <router-outlet></router-outlet>
+    </main>
+
+  </div>
+
+</div>

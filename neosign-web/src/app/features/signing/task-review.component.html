@@ -1,0 +1,83 @@
+<section class="review" aria-labelledby="review-title">
+  <header class="page-header">
+    <div>
+      <h2 id="review-title" class="card__title">{{ title() || 'Review document' }}</h2>
+      <p>{{ signing() ? 'Complete the fields assigned to you, then sign.' : 'Review the document, then approve or reject it.' }}</p>
+    </div>
+    <button type="button" class="btn btn--ghost" (click)="closed.emit()">Close</button>
+  </header>
+
+  @if (error()) {
+    <p class="field-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <div class="skeleton" role="status"><span class="visually-hidden">Loading document</span><div class="skeleton__line"></div><div class="skeleton__line"></div></div>
+  } @else {
+    <div class="review__body">
+      <div class="review__viewer">
+        <div class="review__nav">
+          <button type="button" class="btn btn--ghost btn--small" (click)="goTo(page() - 1)" [disabled]="page() <= 1 || rendering()">Previous</button>
+          <span aria-live="polite">Page {{ page() }} of {{ pages() }}</span>
+          <button type="button" class="btn btn--ghost btn--small" (click)="goTo(page() + 1)" [disabled]="page() >= pages() || rendering()">Next</button>
+        </div>
+        <div class="review__stage">
+          <div class="review__sheet" [style.width.px]="pageWidth()" [style.height.px]="pageHeight()">
+            <canvas #canvas class="review__canvas" aria-label="Document page"></canvas>
+            @for (f of pageFields(); track f.id) {
+              <button type="button" class="review__box" [id]="'pdf-field-' + f.id" [class.review__box--done]="!!values()[f.id]"
+                      [style.left.%]="f.x * 100" [style.top.%]="f.y * 100"
+                      [style.width.%]="f.width * 100" [style.height.%]="f.height * 100"
+                      [attr.aria-label]="fieldLabel(f) + (f.required ? ' (required)' : '')"
+                      (click)="focusField(f)">
+                {{ values()[f.id] ? 'Done' : fieldLabel(f) }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <form class="review__form" (ngSubmit)="submit()" aria-label="Fields for this task">
+        @if (signing()) {
+          @if (!fields().length) {
+            <p class="field-hint">No fields are assigned to you on this document.</p>
+          }
+          @for (f of fields(); track f.id) {
+            <fieldset class="review__field" [id]="'task-field-' + f.id" [class.review__field--active]="activeField() === f.id">
+              <legend>Page {{ f.page }} · {{ fieldLabel(f) }} @if (f.required) {<span class="req">required</span>}</legend>
+              @if (f.type === 'SIGNATURE' || f.type === 'INITIALS') {
+                <ns-signature-pad [label]="fieldLabel(f)" (valueChange)="setValue(f.id, $event)" />
+              } @else if (f.type === 'CHECKBOX') {
+                <label class="review__check">
+                  <input type="checkbox" [checked]="values()[f.id] === 'true'" (change)="setCheckbox(f.id, $any($event.target).checked)" />
+                  {{ f.required ? 'Confirm' : 'Tick if applicable' }}
+                </label>
+              } @else {
+                <input class="input" type="text" maxlength="500" [attr.aria-label]="fieldLabel(f)"
+                       [placeholder]="fieldLabel(f)" [ngModel]="values()[f.id] ?? ''"
+                       (ngModelChange)="setValue(f.id, $event)" [name]="f.id" />
+              }
+            </fieldset>
+          }
+          <label class="review__check review__consent">
+            <input type="checkbox" [checked]="consent()" (change)="consent.set($any($event.target).checked)" />
+            I agree to sign this document electronically and adopt the signature and entries I have made.
+          </label>
+          @if (missing().length) {
+            <p class="field-hint" role="status">{{ missing().length }} required field(s) still need a value.</p>
+          }
+          <div class="review__actions">
+            <button type="submit" class="btn" [disabled]="!canSubmit()">{{ busy() ? 'Signing…' : 'Sign document' }}</button>
+            <button type="button" class="btn btn--ghost" (click)="act('REJECT')" [disabled]="busy()">Reject</button>
+          </div>
+        } @else {
+          <p class="field-hint">This is an approval step. Approving does not add a signature.</p>
+          <div class="review__actions">
+            <button type="button" class="btn" (click)="act('APPROVE')" [disabled]="busy()">Approve</button>
+            <button type="button" class="btn btn--danger" (click)="act('REJECT')" [disabled]="busy()">Reject</button>
+          </div>
+        }
+      </form>
+    </div>
+  }
+</section>

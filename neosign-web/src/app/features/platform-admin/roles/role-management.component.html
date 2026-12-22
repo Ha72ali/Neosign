@@ -1,0 +1,184 @@
+<section class="page" aria-labelledby="roles-title">
+  <header class="page-header">
+    <div>
+      <h1 id="roles-title">Roles and permissions</h1>
+      <p>Choose an organization, then manage its members and their roles.</p>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="btn btn--ghost" [disabled]="loading() || saving() || tenantId() === null" (click)="refresh()">Refresh</button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="notice notice--warning" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="notice notice--success" role="status">{{ success() }}</p>
+  }
+
+  <section class="card" aria-labelledby="org-title">
+    <h2 id="org-title" class="card__title">Organization</h2>
+    <label class="field" for="tenant">
+      <span>Select organization</span>
+      <select id="tenant" class="select" [ngModel]="tenantId()" (ngModelChange)="selectTenant($event)" [disabled]="loading() || saving()">
+        <option [ngValue]="null">Choose an organization</option>
+        @for (tenant of tenants(); track tenant.id) {
+          <option [ngValue]="tenant.id">{{ tenant.tenantName }} ({{ tenant.status | titlecase }})</option>
+        }
+      </select>
+    </label>
+  </section>
+
+  @if (tenantId() !== null) {
+    <div class="kpi-grid">
+      <article class="card kpi">
+        <span class="cell-sub">Memberships</span>
+        <strong class="kpi__value">{{ memberships().length }}</strong>
+      </article>
+      <article class="card kpi">
+        <span class="cell-sub">Active members</span>
+        <strong class="kpi__value">{{ activeMembers() }}</strong>
+      </article>
+      <article class="card kpi">
+        <span class="cell-sub">Roles available</span>
+        <strong class="kpi__value">{{ roles().length }}</strong>
+      </article>
+    </div>
+
+    <section class="card" aria-labelledby="add-title">
+      <h2 id="add-title" class="card__title">Add member</h2>
+      @if (selectedTenant()?.status !== 'ACTIVE') {
+        <p class="notice notice--warning">This organization is not active, so members cannot be added.</p>
+      }
+      <form class="add-form" (ngSubmit)="addMember()">
+        <label class="field" for="userSearch">
+          <span>Find an active user</span>
+          <span class="search-row">
+            <input id="userSearch" class="input" name="userSearch" [(ngModel)]="userSearch" placeholder="Name or email" />
+            <button type="button" class="btn btn--ghost" [disabled]="searching() || saving()" (click)="searchUsers()">Search</button>
+          </span>
+          <span class="field-hint">Returns up to 100 matching users.</span>
+        </label>
+
+        <label class="field" for="user">
+          <span>User account</span>
+          <select id="user" class="select" name="user" [(ngModel)]="selectedUserId" [disabled]="searching() || saving()">
+            <option [ngValue]="null">Choose a user</option>
+            @for (user of availableUsers(); track user.id) {
+              <option [ngValue]="user.id">{{ user.fullName }} ({{ user.email }})</option>
+            }
+          </select>
+        </label>
+
+        <label class="field" for="role">
+          <span>Initial role</span>
+          <select id="role" class="select" name="role" [(ngModel)]="selectedRoleId">
+            <option [ngValue]="null">Choose a role</option>
+            @for (role of roles(); track role.id) {
+              <option [ngValue]="role.id">{{ role.roleName }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="toolbar add-form__submit">
+          <button type="submit" class="btn"
+                  [disabled]="saving() || loading() || selectedUserId === null || selectedRoleId === null || selectedTenant()?.status !== 'ACTIVE'">
+            Add member
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="members-title">
+      <h2 id="members-title" class="card__title">Members</h2>
+      @if (loading()) {
+        <div class="skeleton" style="height: 3rem"></div>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Status</th>
+                <th scope="col">Roles</th>
+                <th scope="col">Assign role</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (member of memberships(); track member.id) {
+                <tr>
+                  <td>
+                    <div class="cell-title">{{ member.fullName }}</div>
+                    <div class="cell-sub">{{ member.email }}</div>
+                  </td>
+                  <td>
+                    <span class="badge" [class.badge--success]="member.status === 'ACTIVE'"
+                          [class.badge--warning]="member.status === 'SUSPENDED' || member.status === 'INVITED'"
+                          [class.badge--danger]="member.status === 'REMOVED'">{{ member.status | titlecase }}</span>
+                  </td>
+                  <td>
+                    <div class="toolbar">
+                      @for (role of member.roles; track role.id) {
+                        <span class="badge badge--primary">
+                          {{ role.roleName }}
+                          <button type="button" class="btn btn--link" [disabled]="saving()"
+                                  [attr.aria-label]="'Remove ' + role.roleName + ' from ' + member.fullName"
+                                  (click)="removeRole(member, role)">Remove</button>
+                        </span>
+                      } @empty {
+                        <span class="cell-sub">No roles assigned</span>
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    @if (member.status !== 'REMOVED') {
+                      <div class="toolbar">
+                        <select class="select" [(ngModel)]="roleSelections[member.id]" [attr.aria-label]="'Role for ' + member.fullName">
+                          <option [ngValue]="null">Select role</option>
+                          @for (role of availableRoles(member); track role.id) {
+                            <option [ngValue]="role.id">{{ role.roleName }}</option>
+                          }
+                        </select>
+                        <button type="button" class="btn btn--small" [disabled]="saving() || roleSelections[member.id] == null" (click)="assignRole(member)">Assign</button>
+                      </div>
+                    }
+                  </td>
+                  <td>
+                    <div class="toolbar">
+                      @if (member.status === 'ACTIVE') {
+                        <button type="button" class="btn btn--ghost btn--small" [disabled]="saving()" (click)="changeStatus(member, 'SUSPENDED')">Suspend</button>
+                      }
+                      @if (member.status === 'SUSPENDED' || member.status === 'INVITED') {
+                        <button type="button" class="btn btn--ghost btn--small" [disabled]="saving()" (click)="changeStatus(member, 'ACTIVE')">Activate</button>
+                      }
+                      @if (member.status !== 'REMOVED') {
+                        <button type="button" class="btn btn--danger btn--small" [disabled]="saving()" (click)="changeStatus(member, 'REMOVED')">Remove</button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5"><div class="empty"><h3>No members yet</h3><p>Add a user above to give them access to this organization.</p></div></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="roles-list-title">
+      <h2 id="roles-list-title" class="card__title">Available roles</h2>
+      <div class="kpi-grid">
+        @for (role of roles(); track role.id) {
+          <article class="card kpi">
+            <strong>{{ role.roleName }}</strong>
+            <span class="cell-sub">{{ role.roleCode }}</span>
+          </article>
+        } @empty {
+          <p class="field-hint">No roles are defined for this organization.</p>
+        }
+      </div>
+    </section>
+  }
+</section>

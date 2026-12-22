@@ -47,7 +47,11 @@ public class TenantRbacProvisioningService {
             "DOCUMENT_READ",
             "DOCUMENT_MANAGE",
             "SIGNING_REQUEST_CREATE",
-            "SIGNING_REQUEST_READ"
+            "SIGNING_REQUEST_READ",
+            "WEBHOOK_READ",
+            "WEBHOOK_MANAGE",
+            "EMAIL_DELIVERY_READ",
+            "EMAIL_DELIVERY_MANAGE"
         ));
 
         roles.put("MANAGER", List.of(

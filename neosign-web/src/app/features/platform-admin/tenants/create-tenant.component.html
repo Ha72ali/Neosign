@@ -1,0 +1,57 @@
+<section class="card create-card" role="region" aria-labelledby="create-tenant-title" (keydown.escape)="cancel()">
+  <header class="create-card__header">
+    <div>
+      <h2 id="create-tenant-title" class="card__title">Create tenant</h2>
+      <p class="field-hint">Register a new organization. Default roles and permissions are provisioned automatically.</p>
+    </div>
+  </header>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="create-form">
+    @if (error()) {
+      <p class="notice notice--warning" role="alert">{{ error() }}</p>
+    }
+
+    <div class="grid-2">
+      <label class="field" for="tenantCode">
+        <span>Tenant code <span aria-hidden="true">*</span></span>
+        <input id="tenantCode" class="input" type="text" formControlName="tenantCode"
+               placeholder="DEMO_ORG" maxlength="50" autocomplete="off"
+               [readOnly]="submitting()"
+               [attr.aria-invalid]="form.controls.tenantCode.touched && form.controls.tenantCode.invalid"
+               aria-describedby="tenantCode-hint tenantCode-error" />
+        <span id="tenantCode-hint" class="field-hint">Uppercase letters, numbers and underscores.</span>
+        @if (form.controls.tenantCode.touched) {
+          @if (form.controls.tenantCode.hasError('required')) {
+            <span id="tenantCode-error" class="field-error">Tenant code is required.</span>
+          } @else if (form.controls.tenantCode.hasError('pattern')) {
+            <span id="tenantCode-error" class="field-error">Use uppercase letters, numbers and underscores only.</span>
+          } @else if (form.controls.tenantCode.hasError('maxlength')) {
+            <span id="tenantCode-error" class="field-error">Maximum 50 characters.</span>
+          }
+        }
+      </label>
+
+      <label class="field" for="tenantName">
+        <span>Organization name <span aria-hidden="true">*</span></span>
+        <input id="tenantName" class="input" type="text" formControlName="tenantName"
+               placeholder="Demo Organization" maxlength="150" autocomplete="off"
+               [readOnly]="submitting()"
+               [attr.aria-invalid]="form.controls.tenantName.touched && form.controls.tenantName.invalid"
+               aria-describedby="tenantName-error" />
+        @if (form.controls.tenantName.touched) {
+          @if (form.controls.tenantName.hasError('required') || form.controls.tenantName.hasError('pattern')) {
+            <span id="tenantName-error" class="field-error">Organization name is required.</span>
+          } @else if (form.controls.tenantName.hasError('maxlength')) {
+            <span id="tenantName-error" class="field-error">Maximum 150 characters.</span>
+          }
+        }
+      </label>
+    </div>
+
+    <div class="toolbar create-form__actions">
+      <span class="toolbar__spacer"></span>
+      <button type="button" class="btn btn--ghost" [disabled]="submitting()" (click)="cancel()">Cancel</button>
+      <button type="submit" class="btn" [disabled]="submitting()">{{ submitting() ? 'Creating…' : 'Create tenant' }}</button>
+    </div>
+  </form>
+</section>
