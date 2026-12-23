@@ -190,6 +190,7 @@
                   <td><span class="cell-title">{{ r.title }}</span><div class="cell-sub">Request #{{ r.id }}</div></td>
                   <td>
                     <span class="row-actions">
+                      <button type="button" class="btn btn--ghost btn--small" (click)="previewCompleted(r)">Preview</button>
                       <button type="button" class="btn btn--small" (click)="downloadCompleted(r)">Signed PDF</button>
                       <button type="button" class="btn btn--ghost btn--small" (click)="downloadCertificate(r)">Evidence report</button>
                       <button type="button" class="btn btn--ghost btn--small" (click)="downloadEvidence(r)">Evidence JSON</button>
@@ -275,7 +276,7 @@
             <tbody>
               @for (a of filteredActivity(); track $index) {
                 <tr>
-                  <td>{{ a.event_time | slice:0:19 }}</td>
+                  <td>{{ ist(a.event_time) }}</td>
                   <td>{{ a.title }}</td>
                   <td><span class="badge">{{ a.event_type | titlecase }}</span></td>
                   <td>{{ a.guest_participant_id ? 'External recipient' : (a.actor_id ? 'User ' + a.actor_id : 'System') }}</td>

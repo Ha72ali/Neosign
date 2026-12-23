@@ -131,11 +131,20 @@ public class DocumentService {
     }
 
     private void store(Long tenant,Long id,int version,MultipartFile file) {
-        if(file.isEmpty() || file.getSize()>maxFileBytes) throw bad("PDF must be between 1 byte and "+(maxFileBytes/(1024*1024))+" MiB");
+        if(file.isEmpty() || file.getSize()>maxFileBytes) throw bad("Document must be between 1 byte and "+(maxFileBytes/(1024*1024))+" MiB");
         String name=Objects.toString(file.getOriginalFilename(),"");
-        if(name.length()>255 || !name.toLowerCase(Locale.ROOT).endsWith(".pdf") || name.contains("/") || name.contains("\\") || name.chars().anyMatch(Character::isISOControl)) throw bad("Invalid PDF filename");
+        int dot=name.lastIndexOf('.');
+        String extension=name.substring(dot+1).toLowerCase(Locale.ROOT);
+        if(dot<1 || name.length()>255 || !java.util.Set.of("pdf","doc","docx").contains(extension) || name.contains("/") || name.contains("\\") || name.chars().anyMatch(Character::isISOControl)) throw bad("Choose a PDF, DOC or DOCX file");
         try {
             byte[] bytes=file.getBytes();
+            if (!extension.equals("pdf")) {
+                if (malwareScanner.mode()!=MalwareScanService.Mode.REQUIRED)
+                    throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Word uploads require active malware scanning");
+                malwareScanner.requireClean(bytes);
+                bytes=WordConversion.convert(bytes,extension,maxFileBytes);
+                name=name.substring(0,dot)+".pdf";
+            }
             if(bytes.length<5 || !new String(bytes,0,5,java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")) throw bad("Invalid PDF header");
             pdfValidator.validate(bytes);
             malwareScanner.requireClean(bytes);

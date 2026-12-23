@@ -15,10 +15,10 @@ import { IconComponent } from './icon.component';
       <p class="file-drop__title">{{ title() }}</p>
       <p class="file-drop__hint">{{ hint() }}</p>
       <button type="button" class="btn btn--ghost" [disabled]="disabled()" (click)="picker.click()">
-        Choose PDF file
+        Choose file
       </button>
-      <input #picker type="file" accept="application/pdf,.pdf" class="visually-hidden" tabindex="-1"
-             [attr.aria-label]="'PDF file to upload'" (change)="onPick($event)" />
+      <input #picker type="file" accept="application/pdf,.pdf,.doc,.docx" class="visually-hidden" tabindex="-1"
+             [attr.aria-label]="'PDF or Word file to upload'" (change)="onPick($event)" />
     </div>
     @if (error()) {
       <p class="field-error" role="alert">{{ error() }}</p>
@@ -26,10 +26,10 @@ import { IconComponent } from './icon.component';
   `
 })
 export class FileDropComponent {
-  readonly title = input('Drop a PDF here');
+  readonly title = input('Drop a PDF or Word file here');
   readonly maxBytes = input(20 * 1024 * 1024);
   readonly disabled = input(false);
-  readonly hint = computed(() => `PDF only, up to ${Math.round(this.maxBytes() / (1024 * 1024))} MB`);
+  readonly hint = computed(() => `Word (.doc, .docx) up to 10 MB or PDF up to ${Math.round(this.maxBytes() / (1024 * 1024))} MB`);
   readonly fileSelected = output<File>();
 
   readonly over = signal(false);
@@ -65,16 +65,17 @@ export class FileDropComponent {
   }
 
   private accept(file: File): void {
-    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-    if (!isPdf) {
-      this.error.set('Only PDF files can be sent for signature.');
+    const isPdf = /\.pdf$/i.test(file.name);
+    const word = /\.docx?$/i.test(file.name);
+    if (!isPdf && !word) {
+      this.error.set('Choose a PDF, DOC or DOCX file.');
       return;
     }
     if (file.size === 0) {
       this.error.set('The selected file is empty.');
       return;
     }
-    if (file.size > this.maxBytes()) {
+    if (file.size > (word ? Math.min(this.maxBytes(),10*1024*1024) : this.maxBytes())) {
       this.error.set('The file is larger than the upload limit.');
       return;
     }

@@ -2,7 +2,7 @@
   <header class="page-header">
     <div>
       <h1 id="wizard-title">Send for signature</h1>
-      <p>Upload or choose a PDF, add recipients, place fields, then send.</p>
+      <p>Upload a PDF or Word document, add recipients, place fields, then send.</p>
     </div>
     @if (step() < 5 && (document() || requestId() !== null)) {
       <button type="button" class="btn btn--ghost" (click)="discardRequest()" [disabled]="busy()">Discard request</button>
@@ -67,13 +67,13 @@
       } @else {
         <div class="wizard__tabs" role="tablist" aria-label="Document source">
           <button type="button" role="tab" class="wizard__tab" [attr.aria-selected]="sourceMode() === 'upload'"
-                  (click)="setSource('upload')">Upload new PDF</button>
+                  (click)="setSource('upload')">Upload new document</button>
           <button type="button" role="tab" class="wizard__tab" [attr.aria-selected]="sourceMode() === 'existing'"
                   (click)="setSource('existing')">Use existing document</button>
         </div>
 
         @if (sourceMode() === 'upload') {
-          <ns-file-drop title="Drop a PDF here or choose a file" (fileSelected)="onFileSelected($event)"
+          <ns-file-drop title="Drop a PDF or Word file here or choose a file" (fileSelected)="onFileSelected($event)"
                         [disabled]="busy() || !canManageDocuments()" />
           @if (uploadFile(); as f) {
             <p class="notice">Selected: {{ f.name }}</p>
@@ -98,7 +98,7 @@
           </div>
           <div class="wizard__actions">
             <button type="button" class="btn" (click)="uploadAndContinue()" [disabled]="busy() || !uploadFile() || !canManageDocuments()">
-              {{ busy() ? 'Uploading…' : 'Upload and continue' }}
+              {{ busy() ? (uploadFile()?.name?.toLowerCase()?.endsWith('.pdf') ? 'Uploading…' : 'Converting Word document to PDF...') : 'Upload and continue' }}
             </button>
           </div>
         } @else {
@@ -128,7 +128,7 @@
           } @else {
             <div class="empty">
               <h3>No active documents</h3>
-              <p>Upload a PDF first, or adjust the search.</p>
+              <p>Upload a document first, or adjust the search.</p>
             </div>
           }
         }
@@ -230,6 +230,14 @@
   }
 
   <!-- Step 3: fields -->
+  @if (step() === 2 && wordPreview() && document(); as converted) {
+    <section class="card wizard__panel" aria-label="Converted PDF">
+      <p>Converted PDF. Save recipients above to enable signature placement.</p>
+      <div inert>
+        <app-pdf-editor [tenant]="tenant()" [documentId]="converted.id" [version]="converted.current_version" [actions]="actions()" />
+      </div>
+    </section>
+  }
   @if (step() === 3 && document(); as doc) {
     <section class="card wizard__panel" aria-labelledby="step-3">
       <h2 id="step-3" class="card__title">3. Place signature fields</h2>

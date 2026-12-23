@@ -90,6 +90,7 @@ export class SendWizardComponent implements OnInit {
 
   readonly document = signal<DocumentRow | null>(null);
   readonly sourceMode = signal<'upload' | 'existing'>('upload');
+  readonly wordPreview = signal(false);
   readonly uploadFile = signal<File | null>(null);
   readonly uploadTitle = signal('');
   readonly uploadDescription = signal('');
@@ -237,7 +238,7 @@ export class SendWizardComponent implements OnInit {
   onFileSelected(file: File): void {
     this.uploadFile.set(file);
     if (!this.uploadTitle().trim()) {
-      this.uploadTitle.set(file.name.replace(/\.pdf$/i, '').slice(0, 200));
+      this.uploadTitle.set(file.name.replace(/\.(pdf|docx?)$/i, '').slice(0, 200));
     }
     this.error.set('');
   }
@@ -246,7 +247,7 @@ export class SendWizardComponent implements OnInit {
     const file = this.uploadFile();
     const title = this.uploadTitle().trim();
     if (!file) {
-      this.error.set('Choose a PDF file to upload.');
+      this.error.set('Choose a PDF or Word file to upload.');
       return;
     }
     if (!title || title.length > 200) {
@@ -258,6 +259,7 @@ export class SendWizardComponent implements OnInit {
       doc => {
         this.uploadFile.set(null);
         this.setDocument(doc);
+        this.wordPreview.set(/\.docx?$/i.test(file.name));
         this.notice.set('Document uploaded.');
         this.continueToRecipients();
       }
@@ -476,7 +478,7 @@ export class SendWizardComponent implements OnInit {
       this.error.set('Add at least one recipient.');
       return;
     }
-    this.saveDraftRecipients(() => this.step.set(3));
+    this.saveDraftRecipients(() => { this.wordPreview.set(false); this.step.set(3); });
   }
 
   private saveDraftRecipients(then: () => void): void {

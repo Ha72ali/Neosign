@@ -7,6 +7,12 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/v1/workspaces/{tenantId}/documents")
 public class DocumentController {
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<Map<String,String>> uploadError(org.springframework.web.server.ResponseStatusException ex) {
+        String reason = ex.getReason();
+        return ResponseEntity.status(ex.getStatusCode()).body(Map.of("message",
+            reason == null ? "Document request failed" : reason));
+    }
     private final DocumentService service;
     public DocumentController(DocumentService service){this.service=service;}
     @GetMapping public List<Map<String,Object>> list(@PathVariable Long tenantId,@RequestParam(defaultValue="") String search,@RequestParam(defaultValue="ACTIVE") String status,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){return service.list(tenantId,search,status,page,size);}

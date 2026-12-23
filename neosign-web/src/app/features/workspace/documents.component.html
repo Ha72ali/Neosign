@@ -2,7 +2,7 @@
   <header class="page-header">
     <div>
       <h1 id="documents-title">Documents</h1>
-      <p>Your document library. Upload PDFs, keep versions, and send documents for signature.</p>
+      <p>Your document library. Upload PDF or Word files, keep versions, and send documents for signature.</p>
     </div>
     <div class="page-actions">
       @if (canManage()) {
@@ -13,6 +13,7 @@
     </div>
   </header>
 
+  @if (converting()) { <p role="status">Converting Word document to PDF...</p> }
   @if (uploadOpen() && canManage()) {
     <section class="card" aria-labelledby="upload-title">
       <h2 id="upload-title" class="card__title">Upload a document</h2>
@@ -98,7 +99,7 @@
                   @if (canManage()) {
                     <label class="btn btn--ghost btn--small file-btn">
                       New version
-                      <input type="file" accept="application/pdf" class="visually-hidden" (change)="addVersion(d, $event)" [disabled]="busy()" />
+                      <input type="file" accept="application/pdf,.pdf,.doc,.docx" class="visually-hidden" (change)="addVersion(d, $event)" [disabled]="busy()" />
                     </label>
                     <button type="button" class="btn btn--ghost btn--small" (click)="toggleArchive(d)">
                       {{ d.status === 'ACTIVE' ? 'Archive' : 'Restore' }}
@@ -153,7 +154,7 @@
     <div class="card empty">
       <ns-icon name="document" />
       <h3>{{ search() ? 'No matching documents' : 'No documents yet' }}</h3>
-      <p>{{ search() ? 'Try a different search or status filter.' : 'Upload a PDF to start preparing it for signature.' }}</p>
+      <p>{{ search() ? 'Try a different search or status filter.' : 'Upload a PDF or Word file to start preparing it for signature.' }}</p>
       @if (canManage() && !search()) {
         <button type="button" class="btn" (click)="uploadOpen.set(true)">Upload document</button>
       }

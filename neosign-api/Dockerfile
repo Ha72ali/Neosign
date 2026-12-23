@@ -1,3 +1,17 @@
+# Build separately with --target word-worker. Never place the API or secrets in this image.
+FROM debian:bookworm-slim AS word-base
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libreoffice-writer libreoffice-core python3-olefile python3-defusedxml \
+    fonts-liberation2 fonts-crosextra-carlito fonts-crosextra-caladea fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+ENV HOME=/tmp LANG=C.UTF-8
+USER 65534:65534
+WORKDIR /tmp
+
+FROM word-base AS word-worker
+COPY word_worker.py /opt/word_worker.py
+ENTRYPOINT ["python3","-I","/opt/word_worker.py"]
+
 FROM maven:3.9.16-eclipse-temurin-25 AS build
 
 WORKDIR /build

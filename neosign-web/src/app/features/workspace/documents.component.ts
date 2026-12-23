@@ -63,6 +63,7 @@ export class DocumentsComponent implements OnInit {
   readonly page = signal(0);
   readonly rows = signal<DocumentRow[]>([]);
   readonly loading = signal(false);
+  readonly converting = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
   readonly hasNext = computed(() => this.rows().length === PAGE_SIZE);
@@ -154,7 +155,7 @@ export class DocumentsComponent implements OnInit {
   onFile(file: File): void {
     this.uploadFile.set(file);
     if (!this.uploadTitle().trim()) {
-      this.uploadTitle.set(file.name.replace(/\.pdf$/i, '').slice(0, 200));
+      this.uploadTitle.set(file.name.replace(/\.(pdf|docx?)$/i, '').slice(0, 200));
     }
   }
 
@@ -162,12 +163,13 @@ export class DocumentsComponent implements OnInit {
     const file = this.uploadFile();
     const title = this.uploadTitle().trim();
     if (!file || !title || title.length > 200) {
-      this.toasts.error('Choose a PDF and enter a title of up to 200 characters.');
+      this.toasts.error('Choose a PDF or Word file and enter a title of up to 200 characters.');
       return;
     }
     this.busy.set(true);
+    this.converting.set(/\.docx?$/i.test(file.name));
     this.api.uploadDocument(this.tenant(), file, title, this.uploadDescription().trim(), this.departmentId()).pipe(
-      takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))
+      takeUntilDestroyed(this.destroyRef), finalize(() => { this.busy.set(false); this.converting.set(false); })
     ).subscribe({
       next: () => {
         this.toasts.success('Document uploaded.');
@@ -190,8 +192,9 @@ export class DocumentsComponent implements OnInit {
       return;
     }
     this.busy.set(true);
+    this.converting.set(/\.docx?$/i.test(file.name));
     this.api.uploadVersion(this.tenant(), doc.id, file).pipe(
-      takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))
+      takeUntilDestroyed(this.destroyRef), finalize(() => { this.busy.set(false); this.converting.set(false); })
     ).subscribe({
       next: () => {
         this.toasts.success(`Version ${doc.current_version + 1} added.`);
