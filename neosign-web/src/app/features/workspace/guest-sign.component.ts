@@ -67,6 +67,14 @@ export class GuestSignComponent implements OnInit {
   readonly pageHeight = signal(0);
   readonly fields = computed(() => this.review()?.fields ?? []);
   readonly pageFields = computed(() => this.fields().filter(f => f.page === this.page()));
+  readonly invalidPhotos = signal(new Set<string>());
+  setPhotoInvalid(id: string, invalid: boolean): void {
+    const ids = new Set(this.invalidPhotos());
+    if (invalid) ids.add(id);
+    else ids.delete(id);
+    this.invalidPhotos.set(ids);
+  }
+
   readonly missing = computed(() => this.fields()
     .filter(f => f.required)
     .filter(f => {
@@ -74,7 +82,7 @@ export class GuestSignComponent implements OnInit {
       return f.type === 'CHECKBOX' ? v !== 'true' : v === '';
     }));
   readonly isSigning = computed(() => this.review()?.action === 'SIGN');
-  readonly canSign = computed(() => this.consent() && this.missing().length === 0 && !this.busy());
+  readonly canSign = computed(() => this.consent() && !this.invalidPhotos().size && this.missing().length === 0 && !this.busy());
 
   ngOnInit(): void {
     GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs';

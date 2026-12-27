@@ -145,6 +145,15 @@ public class SigningEmailWorker {
             helper.setTo((String) recipient.get("email"));
             helper.setSubject(email.subject());
             helper.setText(email.text(), email.html());
+            if ("COMPLETED".equals(recipient.get("event_type"))) {
+                byte[] bytes = db.queryForObject(
+                    "SELECT o.pdf_bytes FROM signing_notifications n JOIN signing_requests r "
+                    + "ON r.tenant_id=n.tenant_id AND r.id=n.request_id AND r.created_by=n.user_id "
+                    + "JOIN signing_outputs o ON o.tenant_id=r.tenant_id AND o.request_id=r.id "
+                    + "WHERE n.id=? AND r.status='COMPLETED' AND SHA2(o.pdf_bytes,256)=o.sha256",
+                    byte[].class, id);
+                helper.addAttachment("completed.pdf", new org.springframework.core.io.ByteArrayResource(bytes), "application/pdf");
+            }
             mail.send(message);
         } catch (Exception ex) {
             log.warn("Signing e-mail {} attempt {} failed: {}", id, attempt, ex.getClass().getSimpleName());

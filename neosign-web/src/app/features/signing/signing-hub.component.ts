@@ -287,6 +287,30 @@ export class SigningHubComponent {
 
   // Completed
 
+  readonly auditTime = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+  });
+
+  ist(value: string): string {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : this.auditTime.format(date).replace(/(am|pm)$/i, m => m.toUpperCase()) + ' IST';
+  }
+
+  previewCompleted(request: SigningRequestRow): void {
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) { this.toasts.error('Allow pop-ups to open the preview.'); return; }
+    tab.opener = null;
+    this.api.completedPdf(this.tenant(), request.id).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+        tab.location.replace(url);
+        setTimeout(() => URL.revokeObjectURL(url), 120000);
+      },
+      error: () => { tab.close(); this.toasts.error('Unable to open the completed PDF.'); }
+    });
+  }
+
   downloadCompleted(request: SigningRequestRow): void {
     this.api.completedPdf(this.tenant(), request.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: blob => saveBlob(blob, `completed-${request.id}.pdf`),

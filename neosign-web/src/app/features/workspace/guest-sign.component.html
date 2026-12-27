@@ -82,7 +82,7 @@
               <fieldset class="guest__field" [id]="'field-' + f.id">
                 <legend>Page {{ f.page }} · {{ fieldLabel(f) }} @if (f.required) {<span class="req">required</span>}</legend>
                 @if (f.type === 'SIGNATURE' || f.type === 'INITIALS') {
-                  <ns-signature-pad [label]="fieldLabel(f)" (valueChange)="setValue(f.id, $event)" />
+                  <ns-signature-pad (photoInvalid)="setPhotoInvalid(f.id, $event)" [label]="fieldLabel(f)" (valueChange)="setValue(f.id, $event)" />
                 } @else if (f.type === 'CHECKBOX') {
                   <label class="guest__check">
                     <input type="checkbox" [checked]="values()[f.id] === 'true'" (change)="setCheckbox(f.id, $any($event.target).checked)" />

@@ -31,6 +31,16 @@ public class PreparationController {
  for(Recipient r:draft.recipients()){check(r!=null&&valid(r.id(),64)&&valid(r.name(),150)&&valid(r.email(),254)&&r.email().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")&&recipients.add(r.id())&&emails.add(r.email().trim().toLowerCase(Locale.ROOT)),"Invalid or duplicate recipient");}
  int pages;try(PDDocument pdf=Loader.loadPDF(documents.download(tenant,id,version).bytes())){pages=pdf.getNumberOfPages();}catch(java.io.IOException e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"PDF cannot be prepared",e);}
  for(Field f:draft.fields()){check(f!=null&&valid(f.id(),64)&&ids.add(f.id())&&recipients.contains(f.recipientId())&&f.type()!=null&&Set.of("SIGNATURE","INITIALS","NAME","DATE","TEXT","CHECKBOX","COMPANY","JOB_TITLE").contains(f.type())&&f.page()>=1&&f.page()<=pages&&f.x()>=0&&f.y()>=0&&f.width()>=.01&&f.height()>=.01&&f.x()+f.width()<=1.000000001&&f.y()+f.height()<=1.000000001,"Invalid field placement");}
+ // The stamp is inside the reserved field bounds. Do not let a second field cover it.
+ for (Field signature : draft.fields()) {
+     if (!Set.of("SIGNATURE","INITIALS").contains(signature.type())) continue;
+     for (Field other : draft.fields()) {
+         if (other == signature || other.page()!=signature.page()) continue;
+         check(signature.x()+signature.width()<=other.x()+1e-8 || other.x()+other.width()<=signature.x()+1e-8
+             || signature.y()+signature.height()<=other.y()+1e-8 || other.y()+other.height()<=signature.y()+1e-8,
+             "Signature boxes and timestamps must not overlap another field");
+     }
+ }
  Draft next=new Draft(old.revision()+1,draft.recipients(),draft.fields());try{db.update("INSERT INTO preparation_drafts(tenant_id,document_id,version_number,payload,revision,updated_by) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE payload=?,revision=?,updated_by=?",tenant,id,version,json.writeValueAsString(next),next.revision(),u,json.writeValueAsString(next),next.revision(),u);}catch(com.fasterxml.jackson.core.JsonProcessingException e){throw new IllegalStateException(e);}return next;}
  private boolean valid(String s,int max){return s!=null&&!s.isBlank()&&s.length()<=max;}
  @GetMapping("/api/v1/platform/document-count") public Map<String,Long> count(){platform.requirePlatformAdmin();return Map.of("count",db.queryForObject("SELECT COUNT(*) FROM documents",Long.class));}
