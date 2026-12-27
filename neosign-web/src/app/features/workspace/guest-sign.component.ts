@@ -107,7 +107,34 @@ export class GuestSignComponent implements OnInit {
         try {
           this.doc = await getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
           this.pages.set(this.doc.numPages);
-          setTimeout(() => void this.renderPage());
+          const firstSignature = [...this.fields()]
+            .filter(f =>
+              (f.type === 'SIGNATURE' || f.type === 'INITIALS') &&
+              f.page >= 1 && f.page <= this.pages())
+            .sort((a, b) =>
+              a.page - b.page || a.y - b.y || a.x - b.x)[0];
+
+          if (firstSignature) {
+            this.page.set(firstSignature.page);
+          }
+          setTimeout(async () => {
+            await this.renderPage();
+
+            if (firstSignature &&
+                this.page() === firstSignature.page) {
+              requestAnimationFrame(() => {
+                const target = document.getElementById(
+                  'pdf-field-' + firstSignature.id
+                );
+                target?.scrollIntoView({
+                  block: 'center',
+                  inline: 'center',
+                  behavior: 'smooth'
+                });
+                target?.focus({ preventScroll: true });
+              });
+            }
+          });
         } catch {
           this.error.set('The document could not be displayed. Try again later.');
         }

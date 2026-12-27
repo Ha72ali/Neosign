@@ -28,3 +28,45 @@
   .wizard__chosen { flex-wrap: wrap; }
   .wizard__actions .btn { flex: 1 1 auto; }
 }
+
+
+/* NeoSign clickable wizard navigation */
+.steps .wizard-step-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.35rem 0.6rem;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.steps .wizard-step-button:not(:disabled):hover {
+  background: var(--ns-surface-alt);
+  color: var(--ns-primary);
+}
+
+.steps .wizard-step-button:focus-visible {
+  outline: 2px solid var(--ns-primary);
+  outline-offset: 3px;
+}
+
+.steps .wizard-step-button:disabled {
+  cursor: default;
+}
+
+.steps li {
+  padding: 0;
+}
+
+@media (max-width: 600px) {
+  .steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+}

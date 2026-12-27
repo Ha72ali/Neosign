@@ -42,7 +42,7 @@ export type SignatureMode = 'typed' | 'drawn';
         </label>
         <div class="sig__preview" aria-live="polite">
           @if (typedText().trim()) {
-            <span class="sig__typed">{{ typedText() }}</span>
+            <span class="sig__typed" style="font-family: Arial, sans-serif !important; font-style: normal !important; font-weight: 400 !important; letter-spacing: normal !important; color: #000000 !important;">{{ typedText().trim() }}</span>
           } @else {
             <span class="sig__placeholder">Your typed signature appears here</span>
           }

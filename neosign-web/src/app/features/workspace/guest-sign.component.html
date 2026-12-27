@@ -63,7 +63,7 @@
               <div class="guest__sheet" [style.width.px]="pageWidth()" [style.height.px]="pageHeight()">
                 <canvas #canvas class="guest__canvas" aria-label="Document page"></canvas>
                 @for (f of pageFields(); track f.id) {
-                  <button type="button" class="guest__box" [class.guest__box--done]="!!values()[f.id]"
+                  <button type="button" class="guest__box" [id]="'pdf-field-' + f.id" [class.guest__box--done]="!!values()[f.id]"
                           [style.left.%]="f.x * 100" [style.top.%]="f.y * 100"
                           [style.width.%]="f.width * 100" [style.height.%]="f.height * 100"
                           [attr.aria-label]="fieldLabel(f) + (f.required ? ' (required)' : '')"

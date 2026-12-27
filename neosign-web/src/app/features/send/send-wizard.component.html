@@ -27,7 +27,14 @@
     <ol class="steps" aria-label="Progress">
       @for (label of steps; track label; let i = $index) {
         <li [attr.aria-current]="step() === i + 1 ? 'step' : null" [class.done]="step() > i + 1">
-          <span aria-hidden="true">{{ i + 1 }}</span>{{ label }}
+          <button
+    type="button"
+    class="wizard-step-button"
+    [disabled]="!canNavigateStep(i + 1)"
+    (click)="navigateStep(i + 1)">
+    <span aria-hidden="true">{{ i + 1 }}</span>
+    {{ label }}
+  </button>
         </li>
       }
     </ol>

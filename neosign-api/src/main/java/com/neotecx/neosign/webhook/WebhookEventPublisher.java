@@ -46,7 +46,7 @@ public class WebhookEventPublisher {
         }
         db.update(
             "INSERT INTO webhook_events(event_uuid,tenant_id,event_type,idempotency_key,payload,occurred_at) VALUES(?,?,?,?,?,?) "
-                + "ON DUPLICATE KEY UPDATE id=id",
+                + "ON DUPLICATE KEY UPDATE id=webhook_events.id",
             UUID.randomUUID().toString(), tenantId, eventType, idempotencyKey, minimise(data),
             Timestamp.from(Instant.now()));
         Long eventId = db.queryForObject(
@@ -56,7 +56,7 @@ public class WebhookEventPublisher {
             "INSERT INTO webhook_deliveries(tenant_id,event_id,subscription_id) "
                 + "SELECT s.tenant_id, ?, s.id FROM webhook_subscriptions s "
                 + "WHERE s.tenant_id=? AND s.active=TRUE AND FIND_IN_SET(?, s.event_filter) > 0 "
-                + "ON DUPLICATE KEY UPDATE id=id",
+                + "ON DUPLICATE KEY UPDATE id=webhook_deliveries.id",
             eventId, tenantId, eventType);
     }
 

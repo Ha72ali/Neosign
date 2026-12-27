@@ -55,6 +55,27 @@ public class InvitationEmailService {
         if (!KINDS.contains(kind)) {
             throw new IllegalArgumentException("Unsupported invitation kind");
         }
+
+        // NeoSign reminder guard v1
+        var activeRequest = db.queryForList(
+            "SELECT id FROM signing_requests WHERE tenant_id=? AND id=? "
+                + "AND status='SENT' FOR UPDATE",
+            tenantId, requestId);
+
+        var activeParticipant = activeRequest.isEmpty()
+            ? java.util.List.of()
+            : db.queryForList(
+                "SELECT id FROM signing_participants WHERE id=? "
+                    + "AND tenant_id=? AND request_id=? "
+                    + "AND user_id IS NULL AND status='READY' FOR UPDATE",
+                participantId, tenantId, requestId);
+
+        if (activeParticipant.isEmpty()) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Recipient can no longer receive a signing invitation");
+        }
+
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

@@ -100,9 +100,36 @@ export class TaskReviewComponent implements OnInit {
         try {
           this.doc = await getDocument({ data: new Uint8Array(bytes), isEvalSupported: false }).promise;
           this.pages.set(this.doc.numPages);
+          const firstSignature = [...this.fields()]
+            .filter(f =>
+              (f.type === 'SIGNATURE' || f.type === 'INITIALS') &&
+              f.page >= 1 && f.page <= this.pages())
+            .sort((a, b) =>
+              a.page - b.page || a.y - b.y || a.x - b.x)[0];
+
+          if (firstSignature) {
+            this.page.set(firstSignature.page);
+          }
           this.loading.set(false);
           // The canvas is created by the next change-detection pass after loading completes.
-          setTimeout(() => void this.renderPage());
+          setTimeout(async () => {
+            await this.renderPage();
+
+            if (firstSignature &&
+                this.page() === firstSignature.page) {
+              requestAnimationFrame(() => {
+                const target = document.getElementById(
+                  'pdf-field-' + firstSignature.id
+                );
+                target?.scrollIntoView({
+                  block: 'center',
+                  inline: 'center',
+                  behavior: 'smooth'
+                });
+                target?.focus({ preventScroll: true });
+              });
+            }
+          });
         } catch {
           this.loading.set(false);
           this.error.set('The document could not be displayed.');

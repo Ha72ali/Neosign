@@ -82,6 +82,26 @@ public class SigningReminderScheduler {
         int sent = ((Number) candidate.get("sent")).intValue();
         Object userId = candidate.get("user_id");
 
+        // NeoSign reminder guard v1
+        var activeRequest = db.queryForList(
+            "SELECT id FROM signing_requests WHERE tenant_id=? AND id=? "
+                + "AND status='SENT' FOR UPDATE",
+            tenantId, requestId);
+
+        if (activeRequest.isEmpty()) {
+            return;
+        }
+
+        var activeParticipant = db.queryForList(
+            "SELECT id FROM signing_participants WHERE id=? AND tenant_id=? "
+                + "AND request_id=? AND status='READY' FOR UPDATE",
+            participantId, tenantId, requestId);
+
+        if (activeParticipant.isEmpty()) {
+            return;
+        }
+
+
         db.update("INSERT IGNORE INTO signing_reminder_state(participant_id,tenant_id,request_id,reminders_sent) "
             + "VALUES(?,?,?,0)", participantId, tenantId, requestId);
         int next = sent + 1;

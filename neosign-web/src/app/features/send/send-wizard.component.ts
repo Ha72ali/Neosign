@@ -332,6 +332,67 @@ export class SendWizardComponent implements OnInit {
     });
   }
 
+  canNavigateStep(target: number): boolean {
+    if (this.busy() || this.step() === 5 ||
+        this.requestId() !== null) return false;
+
+    if (target === this.step()) return false;
+    if (target < this.step()) return true;
+
+    if (target === 2) return !!this.document();
+
+    if (target === 3) {
+      return !!this.document() && this.recipients().length > 0;
+    }
+
+    return target === 4 && this.step() === 3;
+  }
+
+  async navigateStep(target: number): Promise<void> {
+    if (!this.canNavigateStep(target)) return;
+
+    this.error.set('');
+    this.confirmed.set(false);
+
+    const current = this.step();
+
+    if (current === 3) {
+      if (target === 4) {
+        await this.continueFromFields();
+        return;
+      }
+
+      const editor = this.editor();
+
+      if (!editor || !(await editor.save())) {
+        this.error.set('Save the field placement before leaving.');
+        return;
+      }
+
+      this.loadDraft(() => {
+        this.step.set(target);
+        this.persist();
+      });
+      return;
+    }
+
+    if (current === 2) {
+      this.saveDraftRecipients(() => {
+        this.step.set(target);
+        this.persist();
+      });
+      return;
+    }
+
+    if (target === 3) {
+      this.continueFromRecipients();
+      return;
+    }
+
+    this.step.set(target);
+    this.persist();
+  }
+
   // Step 2: recipients
 
   onNewEmailInput(value: string): void {

@@ -32,6 +32,11 @@ public class SigningEmailWorker {
 
     private static final Logger log = LoggerFactory.getLogger(SigningEmailWorker.class);
 
+
+    // NeoSign reminder guard v1
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.neotecx.neosign.email.SigningMailGate deliveryGate;
+
     private final JdbcTemplate db;
     private final JavaMailSender mail;
     private final String from;
@@ -81,7 +86,7 @@ public class SigningEmailWorker {
             long id = ((Number) row.get("notification_id")).longValue();
             int attempt = ((Number) row.get("attempts")).intValue();
             try {
-                processOne(id, attempt, token);
+                deliveryGate.deliver(false, id, token, () -> processOne(id, attempt, token));
             } catch (RuntimeException ex) {
                 log.error("Signing e-mail {} failed unexpectedly", id, ex.getClass().getSimpleName());
                 fail(id, attempt, token, "Internal e-mail error");

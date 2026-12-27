@@ -31,6 +31,11 @@ public class SigningInvitationEmailWorker {
 
     private static final Logger log = LoggerFactory.getLogger(SigningInvitationEmailWorker.class);
 
+
+    // NeoSign reminder guard v1
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.neotecx.neosign.email.SigningMailGate deliveryGate;
+
     private final JdbcTemplate db;
     private final JavaMailSender mail;
     private final SecretCipher cipher;
@@ -81,7 +86,7 @@ public class SigningInvitationEmailWorker {
             long id = ((Number) row.get("id")).longValue();
             int attempt = ((Number) row.get("attempts")).intValue();
             try {
-                process(id, attempt, token);
+                deliveryGate.deliver(true, id, token, () -> process(id, attempt, token));
             } catch (RuntimeException ex) {
                 log.error("Invitation e-mail {} failed unexpectedly", id, ex.getClass().getSimpleName());
                 fail(id, attempt, token, "Internal e-mail error");
@@ -148,7 +153,19 @@ public class SigningInvitationEmailWorker {
         try {
             String raw = cipher.decrypt((String) row.get("token_ciphertext"),
                 InvitationEmailService.aad(tenantId, participantId, queuedHash));
-            String link = publicUrl + "/guest-sign#" + raw;
+            java.net.URI signingBase = java.net.URI.create(publicUrl.trim());
+
+            if (signingBase.getHost() == null
+                    || signingBase.getUserInfo() != null
+                    || !("https".equalsIgnoreCase(signingBase.getScheme())
+                    || "http".equalsIgnoreCase(signingBase.getScheme()))) {
+                throw new IllegalStateException("Invalid NeoSign public URL");
+            }
+
+            String signingOrigin = signingBase.getScheme()
+                    + "://" + signingBase.getRawAuthority();
+
+            String link = signingOrigin + "/guest-sign#" + raw;
             email = EmailTemplates.render(eventFor((String) row.get("kind")), (String) row.get("title"), link);
         } catch (IllegalStateException | IllegalArgumentException ex) {
             // Undecryptable payloads and configuration errors are terminal for this row.
