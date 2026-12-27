@@ -19,6 +19,14 @@ The frontend is an Angular application. Vercel serves the compiled SPA, proxies 
 
 ## Run locally
 
+For the normal local development stack, run this single command from the repository root:
+
+```powershell
+.\start-neosign.cmd
+```
+
+It starts MySQL, the Spring API, and Angular in separate windows. Cloudflare Tunnel is only a public proxy; it does not replace the API process. If Cloudflare is installed as a Windows service, it will continue running separately and should forward to `http://127.0.0.1:8081`.
+
 ### 1. Create the database
 
 Create a database and user matching the defaults in `neosign-api/src/main/resources/application.properties`, or change the JDBC settings with environment variables/configuration. Flyway applies all migrations automatically at startup.
