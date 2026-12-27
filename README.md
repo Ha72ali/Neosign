@@ -28,14 +28,21 @@ Create a database and user matching the defaults in `neosign-api/src/main/resour
 PowerShell:
 
 ```powershell
-cd neosign-api
-$env:DB_PASSWORD = "your-database-password"
-$jwtBytes = [byte[]](1..32 | ForEach-Object { Get-Random -Maximum 256 })
-$env:JWT_SECRET = [Convert]::ToBase64String($jwtBytes)
-./mvnw.cmd spring-boot:run
+cd D:\neosign
+Copy-Item neosign-api\.env.local.example neosign-api\.env.local
+# Edit neosign-api\.env.local and set DB_PASSWORD and JWT_SECRET.
+.\start-backend.cmd
 ```
 
 `JWT_SECRET` must be standard Base64 that decodes to exactly 32 bytes. Do not use a normal password, UUID, or a string containing hyphens as the JWT secret.
+
+If you previously set an invalid secret in the current PowerShell window, remove it before using the script:
+
+```powershell
+Remove-Item Env:JWT_SECRET -ErrorAction SilentlyContinue
+```
+
+The script loads `neosign-api\.env.local`, validates the secret, and then starts the API. Do not run `mvnw.cmd spring-boot:run` directly with an old `JWT_SECRET` still set in the shell.
 
 The API listens on `http://127.0.0.1:8081`.
 

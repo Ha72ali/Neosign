@@ -24,6 +24,23 @@ Get-Content $envFile | ForEach-Object {
     }
 }
 
+# Always use the project file as the source of local secrets. This prevents a
+# stale JWT_SECRET inherited from an earlier PowerShell window from winning.
+$fileJwtSecret = $null
+Get-Content $envFile | ForEach-Object {
+    $line = $_.Trim()
+    if ($line -and -not $line.StartsWith("#")) {
+        $parts = $line -split "=", 2
+        if ($parts.Count -eq 2 -and $parts[0].Trim() -eq "JWT_SECRET") {
+            $fileJwtSecret = $parts[1].Trim().Trim('"').Trim("'")
+        }
+    }
+}
+
+if ($fileJwtSecret) {
+    [Environment]::SetEnvironmentVariable("JWT_SECRET", $fileJwtSecret, "Process")
+}
+
 $jwtSecret = [Environment]::GetEnvironmentVariable("JWT_SECRET", "Process")
 if ([string]::IsNullOrWhiteSpace($jwtSecret)) {
     throw "JWT_SECRET is missing from $envFile. It must be Base64 for exactly 32 bytes. Generate one with: [Convert]::ToBase64String([byte[]](1..32 | ForEach-Object { Get-Random -Maximum 256 }))"

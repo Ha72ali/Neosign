@@ -3,6 +3,7 @@
 .env
 .env.*
 !.env.example
+!.env.local.example
 
 # Angular
 **/node_modules/
