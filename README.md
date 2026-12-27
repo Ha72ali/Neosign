@@ -25,6 +25,14 @@ For the normal local development stack, run this single command from the reposit
 .\start-neosign.cmd
 ```
 
+For local development with a fresh Cloudflare public URL and correct invitation links, use:
+
+```powershell
+.\start-neosign-live.cmd
+```
+
+This starts MySQL and Angular, creates a Cloudflare quick tunnel, updates `NEOSIGN_PUBLIC_URL`, and then starts the API. Quick Tunnel URLs are temporary; resend any invitation created before the latest restart.
+
 It starts MySQL, the Spring API, and Angular in separate windows. Cloudflare Tunnel is only a public proxy; it does not replace the API process. If Cloudflare is installed as a Windows service, it will continue running separately and should forward to `http://127.0.0.1:8081`.
 
 ### 1. Create the database
