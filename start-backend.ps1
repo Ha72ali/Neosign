@@ -24,6 +24,21 @@ Get-Content $envFile | ForEach-Object {
     }
 }
 
+$jwtSecret = [Environment]::GetEnvironmentVariable("JWT_SECRET", "Process")
+if ([string]::IsNullOrWhiteSpace($jwtSecret)) {
+    throw "JWT_SECRET is missing from $envFile. It must be Base64 for exactly 32 bytes. Generate one with: [Convert]::ToBase64String([byte[]](1..32 | ForEach-Object { Get-Random -Maximum 256 }))"
+}
+
+try {
+    $jwtBytes = [Convert]::FromBase64String($jwtSecret)
+} catch {
+    throw "JWT_SECRET in $envFile is not valid standard Base64. Generate a new value with: [Convert]::ToBase64String([byte[]](1..32 | ForEach-Object { Get-Random -Maximum 256 }))"
+}
+
+if ($jwtBytes.Length -ne 32) {
+    throw "JWT_SECRET in $envFile must decode to exactly 32 bytes; it currently decodes to $($jwtBytes.Length) bytes."
+}
+
 Set-Location $backendPath
 
 .\mvnw.cmd spring-boot:run

@@ -30,9 +30,12 @@ PowerShell:
 ```powershell
 cd neosign-api
 $env:DB_PASSWORD = "your-database-password"
-$env:JWT_SECRET = "a-long-random-secret-at-least-32-characters"
+$jwtBytes = [byte[]](1..32 | ForEach-Object { Get-Random -Maximum 256 })
+$env:JWT_SECRET = [Convert]::ToBase64String($jwtBytes)
 ./mvnw.cmd spring-boot:run
 ```
+
+`JWT_SECRET` must be standard Base64 that decodes to exactly 32 bytes. Do not use a normal password, UUID, or a string containing hyphens as the JWT secret.
 
 The API listens on `http://127.0.0.1:8081`.
 
