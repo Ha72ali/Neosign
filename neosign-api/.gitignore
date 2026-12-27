@@ -33,6 +33,7 @@ build/
 .vscode/
 .env
 .env.*
+!.env.local.example
 ### Compiled developer utilities (sources are kept; never commit binaries) ###
 *.class
 /GeneratePasswordHash.class
