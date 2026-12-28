@@ -378,3 +378,18 @@ th {
   .account { display: none; }
   .topbar__end .btn span { display: none; }
 }
+
+/* Premium workspace surface */
+.workspace-shell { background: #f4f7fc; }
+.sidebar { background: linear-gradient(180deg, #08172f 0%, #102b54 100%); box-shadow: 12px 0 32px rgba(15, 42, 82, .08); }
+.sidebar::after { content: ''; display: block; width: 8rem; height: 8rem; margin: auto auto 1rem; border: 1px solid rgba(147,197,253,.14); border-radius: 50%; box-shadow: 0 0 0 1rem rgba(147,197,253,.04), 0 0 0 2rem rgba(147,197,253,.025); }
+.logo { background: linear-gradient(135deg, #71b4ff, #3782f0); box-shadow: 0 8px 22px rgba(55,130,240,.25); }
+.topbar { min-height: 4.5rem; background: rgba(255,255,255,.88); box-shadow: 0 1px 0 rgba(32,55,95,.04); backdrop-filter: blur(14px); }
+.breadcrumbs li[aria-current='page'] { color: #18345f; }
+.content { max-width: 1440px; width: 100%; margin: 0 auto; padding: clamp(1rem, 2.4vw, 2rem) clamp(1rem, 3vw, 2.5rem); }
+.panel,.card { border-color: #e0e7f2; box-shadow: 0 10px 28px rgba(26,55,100,.045); }
+.panel { border-radius: 1rem; }
+.nav__item.active { background: linear-gradient(90deg, rgba(71,139,239,.26), rgba(71,139,239,.08)); box-shadow: inset 3px 0 0 #69adff; }
+.topbar .btn { border-color: #d5dfed; background: #fff; }
+.topbar .btn:hover { border-color: #9bbcf0; background: #f4f8ff; }
+@media (max-width: 760px) { .sidebar::after { display: none; } }
