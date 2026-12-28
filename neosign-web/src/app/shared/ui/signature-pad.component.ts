@@ -1,13 +1,16 @@
 import {
   ChangeDetectionStrategy,
+  DestroyRef,
   Component,
   ElementRef,
   computed,
+  inject,
   input,
   output,
   signal,
   viewChild
 } from '@angular/core';
+import { SignatureAnimationEngine } from './signature-animation.engine';
 
 /** Maximum points kept per signature. Keeps the encoded value under the server's 10,000 character limit. */
 export const MAX_DRAWN_POINTS = 698;
@@ -25,6 +28,7 @@ export type SignatureMode = 'typed' | 'drawn' | 'photo';
   selector: 'ns-signature-pad',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './signature-pad.component.scss',
   template: `
     <div class="sig" role="group" [attr.aria-label]="label()">
       <div class="sig__tabs" role="tablist" aria-label="Signature method">
@@ -44,7 +48,8 @@ export type SignatureMode = 'typed' | 'drawn' | 'photo';
         </label>
         <div class="sig__preview" aria-live="polite">
           @if (typedText().trim()) {
-            <span class="sig__typed" style="font-family: Arial, sans-serif !important; font-style: normal !important; font-weight: 400 !important; letter-spacing: normal !important; color: #000000 !important;">{{ typedText().trim() }}</span>
+            <span class="sig__typed" [class.sig__typed--writing]="animationState() === 'running'"
+                  [style.clip-path]="'inset(0 ' + (100 - revealProgress() * 100) + '% 0 0)'">{{ typedText().trim() }}</span>
           } @else {
             <span class="sig__placeholder">Your typed signature appears here</span>
           }
@@ -55,7 +60,8 @@ export type SignatureMode = 'typed' | 'drawn' | 'photo';
         </label>
         @if (photoError()) { <p role="alert">{{ photoError() }}</p> }
         @if (photo()) {
-          <img [src]="photo()" alt="Signature preview" style="display:block;max-width:100%;max-height:160px" />
+          <img [src]="photo()" alt="Signature preview" class="sig__photo"
+               [class.sig__photo--revealing]="animationState() === 'running'" />
           <button type="button" class="btn btn--ghost" (click)="resetPhoto()">Remove photo</button>
         }
       } @else {
@@ -69,12 +75,28 @@ export type SignatureMode = 'typed' | 'drawn' | 'photo';
           <button type="button" class="btn btn--ghost btn--small" (click)="clear()" [disabled]="!strokes().length">Clear</button>
         </div>
       }
+      <div class="sig__animation-tools">
+        <label>Preview animation
+          <select [value]="animationPreference()" (change)="setAnimationPreference($any($event.target).value)">
+            <option value="smooth">Smooth</option>
+            <option value="fast">Fast</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        @if (hasValue()) {
+          <button type="button" class="btn btn--ghost btn--small" (click)="replay()">Replay</button>
+        }
+        @if (animationState() === 'complete') {
+          <span class="sig__verified" role="status">✓ Signature preview ready</span>
+        }
+      </div>
     </div>
   `
 })
 export class SignaturePadComponent {
   readonly label = input('Signature');
   readonly valueChange = output<string>();
+  readonly animationComplete = output<void>();
 
   readonly maxPoints = MAX_DRAWN_POINTS;
   readonly mode = signal<SignatureMode>('typed');
@@ -84,6 +106,21 @@ export class SignaturePadComponent {
 
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('pad');
   private drawing = false;
+  readonly animationPreference = signal<'smooth' | 'fast' | 'off'>(this.defaultAnimationPreference());
+  readonly animationState = signal<'idle' | 'running' | 'complete'>('idle');
+  readonly revealProgress = signal(1);
+  readonly hasValue = computed(() => this.mode() === 'drawn'
+    ? this.strokes().some(stroke => stroke.length >= 2)
+    : this.mode() === 'photo' ? !!this.photo() : !!this.typedText().trim());
+  private readonly animation = new SignatureAnimationEngine();
+  private readonly destroyRef = inject(DestroyRef);
+  private typedTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.cancelAnimation();
+    });
+  }
 
   readonly photo = signal('');
   readonly photoError = signal('');
@@ -91,6 +128,7 @@ export class SignaturePadComponent {
   private selection = 0;
 
   resetPhoto(): void {
+    this.cancelAnimation();
     this.selection++;
     this.photo.set('');
     this.photoError.set('');
@@ -127,6 +165,7 @@ export class SignaturePadComponent {
       this.photo.set('data:' + file.type + ';base64,' + btoa(binary));
       this.photoInvalid.emit(false);
       this.emit();
+      this.playPreview(this.photo().length);
     } catch {
       if (selection === this.selection) this.photoError.set('Choose a valid PNG or JPEG up to 4 megapixels.');
     }
@@ -137,6 +176,7 @@ export class SignaturePadComponent {
       return;
     }
     this.resetPhoto();
+    this.cancelAnimation();
     this.mode.set(mode);
     this.emit();
   }
@@ -145,6 +185,8 @@ export class SignaturePadComponent {
     const value = (event.target as HTMLInputElement).value.slice(0, TYPED_MAX);
     this.typedText.set(value);
     this.emit();
+    if (this.typedTimer) clearTimeout(this.typedTimer);
+    this.typedTimer = setTimeout(() => this.playPreview(this.typedText().trim().length), 180);
   }
 
   start(event: PointerEvent): void {
@@ -152,6 +194,7 @@ export class SignaturePadComponent {
       return;
     }
     const canvas = this.canvas()?.nativeElement;
+    this.cancelAnimation();
     canvas?.setPointerCapture(event.pointerId);
     this.drawing = true;
     this.strokes.update(s => [...s, []]);
@@ -172,15 +215,18 @@ export class SignaturePadComponent {
     this.drawing = false;
     this.strokes.update(s => s.filter(stroke => stroke.length > 0));
     this.emit();
+    this.playPreview(this.totalSegments());
   }
 
   undo(): void {
+    this.cancelAnimation();
     this.strokes.update(s => s.slice(0, -1));
     this.redraw();
     this.emit();
   }
 
   clear(): void {
+    this.cancelAnimation();
     this.strokes.set([]);
     this.redraw();
     this.emit();
@@ -204,6 +250,10 @@ export class SignaturePadComponent {
   }
 
   private redraw(): void {
+    this.drawFrame(this.strokes().map(stroke => stroke.length));
+  }
+
+  private drawFrame(visibleCounts: number[]): void {
     const canvas = this.canvas()?.nativeElement;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) {
@@ -213,18 +263,23 @@ export class SignaturePadComponent {
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#111827';
-    for (const stroke of this.strokes()) {
+    const animated = this.animationState() === 'running';
+    ctx.strokeStyle = animated ? '#2563eb' : '#111827';
+    ctx.shadowColor = animated ? 'rgba(37, 99, 235, .3)' : 'transparent';
+    ctx.shadowBlur = animated ? 8 : 0;
+    this.strokes().forEach((stroke, index) => {
+      const count = Math.min(stroke.length, visibleCounts[index] ?? stroke.length);
       if (stroke.length < 2) {
-        continue;
+        return;
       }
       ctx.beginPath();
       ctx.moveTo(stroke[0][0] * canvas.width, stroke[0][1] * canvas.height);
-      for (let i = 1; i < stroke.length; i++) {
+      for (let i = 1; i < count; i++) {
         ctx.lineTo(stroke[i][0] * canvas.width, stroke[i][1] * canvas.height);
       }
       ctx.stroke();
-    }
+    });
+    ctx.shadowBlur = 0;
   }
 
   /** Builds the server encoding. Single-point strokes are dropped because they draw nothing. */
@@ -246,6 +301,67 @@ export class SignaturePadComponent {
     } else {
       this.valueChange.emit(this.encodeDrawing());
     }
+  }
+
+  setAnimationPreference(value: string): void {
+    if (value === 'smooth' || value === 'fast' || value === 'off') {
+      this.animationPreference.set(value);
+      if (value === 'off') this.finishAnimation();
+    }
+  }
+
+  replay(): void {
+    if (!this.hasValue()) return;
+    const units = this.mode() === 'drawn' ? this.totalSegments()
+      : this.mode() === 'typed' ? this.typedText().trim().length : this.photo().length;
+    this.playPreview(units);
+  }
+
+  private playPreview(units: number): void {
+    this.cancelAnimation();
+    if (!this.hasValue()) return;
+    if (this.animationPreference() === 'off') {
+      this.finishAnimation();
+      return;
+    }
+    this.animationState.set('running');
+    this.revealProgress.set(0);
+    const duration = this.animationPreference() === 'fast' ? 360 : 900;
+    this.animation.play(Math.max(1, units), duration, (completed, progress) => {
+      this.revealProgress.set(progress);
+      if (this.mode() === 'drawn') {
+        const visible: number[] = [];
+        let left = completed;
+        for (const stroke of this.strokes()) {
+          visible.push(Math.min(stroke.length, Math.max(0, left + (stroke.length ? 1 : 0))));
+          left -= Math.max(0, stroke.length - 1);
+        }
+        this.drawFrame(visible);
+      }
+    }, () => this.finishAnimation());
+  }
+
+  private finishAnimation(): void {
+    this.animation.cancel();
+    this.animationState.set('complete');
+    this.revealProgress.set(1);
+    this.redraw();
+    this.animationComplete.emit();
+  }
+
+  private cancelAnimation(): void {
+    this.animation.cancel();
+    if (this.typedTimer) clearTimeout(this.typedTimer);
+    this.animationState.set('idle');
+    this.revealProgress.set(1);
+  }
+
+  private totalSegments(): number {
+    return this.strokes().reduce((total, stroke) => total + Math.max(0, stroke.length - 1), 0);
+  }
+
+  private defaultAnimationPreference(): 'smooth' | 'fast' | 'off' {
+    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'off' : 'smooth';
   }
 }
 

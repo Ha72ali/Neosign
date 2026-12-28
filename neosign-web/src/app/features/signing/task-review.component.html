@@ -26,6 +26,7 @@
             <canvas #canvas class="review__canvas" aria-label="Document page"></canvas>
             @for (f of pageFields(); track f.id) {
               <button type="button" class="review__box" [id]="'pdf-field-' + f.id" [class.review__box--done]="!!values()[f.id]"
+                      [class.review__box--applied]="signatureApplied() === f.id"
                       [style.left.%]="f.x * 100" [style.top.%]="f.y * 100"
                       [style.width.%]="f.width * 100" [style.height.%]="f.height * 100"
                       [attr.aria-label]="fieldLabel(f) + (f.required ? ' (required)' : '')"
@@ -46,7 +47,8 @@
             <fieldset class="review__field" [id]="'task-field-' + f.id" [class.review__field--active]="activeField() === f.id">
               <legend>Page {{ f.page }} · {{ fieldLabel(f) }} @if (f.required) {<span class="req">required</span>}</legend>
               @if (f.type === 'SIGNATURE' || f.type === 'INITIALS') {
-                <ns-signature-pad (photoInvalid)="setPhotoInvalid(f.id, $event)" [label]="fieldLabel(f)" (valueChange)="setValue(f.id, $event)" />
+                <ns-signature-pad (photoInvalid)="setPhotoInvalid(f.id, $event)" [label]="fieldLabel(f)"
+                  (valueChange)="setValue(f.id, $event)" (animationComplete)="markSignatureApplied(f.id)" />
               } @else if (f.type === 'CHECKBOX') {
                 <label class="review__check">
                   <input type="checkbox" [checked]="values()[f.id] === 'true'" (change)="setCheckbox(f.id, $any($event.target).checked)" />
@@ -65,6 +67,12 @@
           </label>
           @if (missing().length) {
             <p class="field-hint" role="status">{{ missing().length }} required field(s) still need a value.</p>
+          }
+          @if (signatureApplied()) {
+            <div class="review__success" role="status" aria-live="polite">
+              <span class="review__success-check" aria-hidden="true">✓</span>
+              Signature applied successfully
+            </div>
           }
           <div class="review__actions">
             <button type="submit" class="btn" [disabled]="!canSubmit()">{{ busy() ? 'Signing…' : 'Sign document' }}</button>

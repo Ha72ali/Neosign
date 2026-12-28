@@ -1,0 +1,12 @@
+:host { display: block; }
+.sig__preview { min-height: 4.5rem; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--ns-border); border-radius: 8px; background: #fff; }
+.sig__typed { display: inline-block; font-family: Arial, sans-serif; font-style: normal; font-weight: 400; letter-spacing: normal; color: #000; font-size: 1.8rem; white-space: nowrap; transition: clip-path .12s linear; }
+.sig__typed--writing { color: #2563eb; text-shadow: 0 0 9px rgba(37, 99, 235, .22); }
+.sig__photo { display: block; max-width: 100%; max-height: 160px; transition: opacity .28s ease, transform .28s ease; }
+.sig__photo--revealing { opacity: .55; transform: scale(.985); filter: drop-shadow(0 0 7px rgba(37, 99, 235, .28)); }
+.sig__animation-tools { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; color: var(--ns-muted); font-size: .78rem; }
+.sig__animation-tools label { display: inline-flex; align-items: center; gap: .35rem; }
+.sig__animation-tools select { border: 1px solid var(--ns-border); border-radius: 5px; padding: .2rem .35rem; background: var(--ns-surface); color: inherit; }
+.sig__verified { color: var(--ns-success); font-weight: 600; animation: sig-verified-in .25s ease-out; }
+@keyframes sig-verified-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .sig__typed, .sig__photo, .sig__verified { transition: none; animation: none; } }

@@ -65,6 +65,8 @@ export class TaskReviewComponent implements OnInit {
   readonly pageWidth = signal(0);
   readonly pageHeight = signal(0);
   readonly activeField = signal<string | null>(null);
+  readonly signatureApplied = signal<string | null>(null);
+  private signatureMessageTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly pageFields = computed(() => this.fields().filter(f => f.page === this.page()));
   readonly signing = computed(() => this.action() === 'SIGN');
@@ -191,6 +193,13 @@ export class TaskReviewComponent implements OnInit {
 
   setValue(id: string, value: string): void {
     this.values.update(v => ({ ...v, [id]: value }));
+  }
+
+  markSignatureApplied(id: string): void {
+    if (!(this.values()[id] ?? '').trim()) return;
+    this.signatureApplied.set(id);
+    if (this.signatureMessageTimer) clearTimeout(this.signatureMessageTimer);
+    this.signatureMessageTimer = setTimeout(() => this.signatureApplied.set(null), 2600);
   }
 
   setCheckbox(id: string, checked: boolean): void {
