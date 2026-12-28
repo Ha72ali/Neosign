@@ -33,7 +33,7 @@ docker compose --env-file $deploymentEnv -f $deployment up -d mysql
 if ($LASTEXITCODE -ne 0) { throw "Docker MySQL could not be started." }
 
 Write-Host "Starting Angular frontend..."
-Start-Process cmd.exe -ArgumentList "/k", "cd /d `"$web`" && npm.cmd start" | Out-Null
+Start-Process cmd.exe -ArgumentList "/k", "cd /d `"$web`" && npx.cmd ng serve --proxy-config proxy.conf.json --allowed-hosts=true" | Out-Null
 
 Wait-ForPort 4200 60 "Angular frontend"
 
